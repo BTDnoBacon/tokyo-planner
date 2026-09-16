@@ -27,12 +27,20 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 
 - **장소만 찍으면 끝** — 인접 구간의 이동수단·소요시간이 자동 계산됩니다
   (거리 기반: 근거리 도보, 이상 전철). 모드 칩을 누르면 그 수단으로 즉시 재계산.
+- **일정에 맞춘 출발 시각** — 체류 시간과 앞 구간의 이동 시간을 반영해 뒤 전철 구간을
+  순서대로 갱신합니다. 일반 경로의 소요시간에는 첫 열차 대기도 포함됩니다.
 - **일본 특화 경로 품질** — 직통운전(예: 도큐 도요코선 → 후쿠토신선)을 환승 0회로 정확히
   처리하고, 심야 시각(24시+)·평일/주말 시각표(여행 날짜 연동)를 반영합니다.
 - **오프라인 PWA** — 시간표(gzip 2.4MB)를 최초 1회 받아 Cache Storage에 저장. 이후 경로
   계산은 Web Worker에서 로컬로 실행되어 지하철 안에서도 동작합니다. 홈 화면 설치 지원.
 - **일차별 플랜** — Day 탭, 드래그 정렬, 장소 메모, 체류 시간, 저장/불러오기,
   새로고침에도 유지되는 자동 draft 저장.
+- **예약·여유 시간** — 장소별 예약 시각(다음 날 포함)과 방문 후 준비·휴식 시간을 설정.
+  일찍 도착하면 예약까지 대기하고, 지각 예상·10시간 초과 일정을 안내합니다.
+- **숙소 왕복** — 지도에 추가한 장소를 숙소로 선택해 한 일차 또는 전체 일차의 출발·복귀에 적용.
+- **방문 순서 제안** — 4~30곳의 직선거리를 줄이는 순서를 미리 보고 적용.
+  출발·도착·예약·방문 완료 지점을 유지합니다. 실제 전철 시간 최적화는 아닙니다.
+- **여행 중 탭** — 선택한 일차의 다음 방문·다음 이동과 완료 체크. 새 설정은 저장·공유에도 유지됩니다.
 - **모바일 대응** — 지도 전체 화면 + 플래너 바텀시트.
 
 ## 엔진 하이라이트
@@ -45,7 +53,7 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 | 직통운전 매핑 | 27,024쌍 (transfer_type 4) 100% |
 | 쿼리 속도 | 5~20ms (도쿄권, 멀티 소스/타겟 Pareto) |
 | 정확도 검증 | 대표 40개 구간을 [Transitous](https://transitous.org)(MOTIS)와 대조 — 34개 ±5분 이내, 13개 ±0분, 자체 결함 0건 |
-| 테스트 | vitest 62개 (TDD — RAPTOR 코어는 테스트 선작성) |
+| 테스트 | vitest 102개 (TDD — RAPTOR 코어는 테스트 선작성) |
 
 ## 아키텍처
 
@@ -112,4 +120,4 @@ router over it — on the server *and* in a Web Worker, so routing works **fully
 (PWA). Handles Japan-specific quirks: through-service (in-seat transfers across operators,
 zero-transfer), 24h+ overnight times, weekday/holiday calendars. Validated against
 Transitous (MOTIS): 34/40 benchmark queries within ±5 min, 13 exact. Queries run in
-5–20ms; 62 unit tests (TDD).
+5–20ms; 102 tests (RAPTOR core developed with TDD).

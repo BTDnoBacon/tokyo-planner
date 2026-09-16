@@ -17,6 +17,15 @@ const days: DayPlan[] = [
 ];
 
 describe("plan URL 공유 인코딩", () => {
+  it("예약·여유·완료·숙소 설정과 체류 0분을 공유 후 복원한다", async () => {
+    const configured: DayPlan[] = [{ places: [
+      { ...days[0].places[0], stayMinutes: 0, lodgingRole: "start", completed: true },
+      { ...days[0].places[1], appointmentMinutes: 1470, bufferMinutes: 15 },
+    ], transits: [] }];
+    const decoded = await decodePlanFromHash(await encodePlanToHash({ days: configured, startHour: 9 }));
+    expect(decoded!.days[0].places[0]).toMatchObject({ stayMinutes: 0, lodgingRole: "start", completed: true });
+    expect(decoded!.days[0].places[1]).toMatchObject({ appointmentMinutes: 1470, bufferMinutes: 15 });
+  });
   it("라운드트립: 장소·메모·transit(새 UUID로 재연결)·startHour·이름 보존", async () => {
     const plan: SharedPlan = { days, startHour: 10, name: "도쿄 2박3일" };
     const hash = await encodePlanToHash(plan);

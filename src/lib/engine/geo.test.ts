@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildTimetable, type GtfsInput } from "../../../scripts/gtfs/transform";
 import { route as raptor } from "./raptor";
 import { nearbyPlatforms, journeyToResult } from "./geo";
+import { planTransit } from "./plan";
 import type { ServiceCalendar, RouteMeta } from "./types";
 
 const WEEKDAY: ServiceCalendar = {
@@ -30,6 +31,24 @@ const input: GtfsInput = {
   services: [WEEKDAY],
 };
 const tt = buildTimetable(input);
+
+describe("분 단위 출발 시각의 엔진 전달", () => {
+  it("다음 날 아침 출발은 다음 서비스일의 열차를 찾는다", () => {
+    const result = planTransit(tt, 35.0, 139.0, 35.2, 139.0, 32 + 59 / 60, "2026-09-01");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data.durationMinutes).toBe(21);
+  });
+  it("08:59에는 09:00 열차를 타고, 09:01에는 놓친다", () => {
+    const before = planTransit(tt, 35.0, 139.0, 35.2, 139.0, 8 + 59 / 60, "2026-09-01");
+    expect(before.ok).toBe(true);
+    if (before.ok) {
+      expect(before.data.durationMinutes).toBe(21);
+      expect(before.data.startSecs).toBe(h(8, 59));
+    }
+    expect(planTransit(tt, 35.0, 139.0, 35.2, 139.0, 9 + 1 / 60, "2026-09-01").ok)
+      .toBe(false);
+  });
+});
 
 describe("nearbyPlatforms", () => {
   it("반경 1km 내 플랫폼을 도보 시간과 함께 반환", () => {

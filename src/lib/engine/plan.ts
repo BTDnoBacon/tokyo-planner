@@ -69,11 +69,10 @@ function resolveDeparture(
     const now = nowJst();
     date = rawDepartureSecs <= now.secs ? addDays(now.date, 1) : now.date;
   }
-  let departureSecs = rawDepartureSecs;
-  if (rawDepartureSecs < 4 * 3600) {
-    date = addDays(date, -1);
-    departureSecs += 24 * 3600;
-  }
+  // 심야는 전날의 24h+, 다음 날 아침 이후는 그날의 서비스일로 정규화한다.
+  const dayOffset = Math.floor((rawDepartureSecs - 4 * 3600) / 86400);
+  date = addDays(date, dayOffset);
+  const departureSecs = rawDepartureSecs - dayOffset * 86400;
   if (activeServices(tt.services, date).size === 0) return null;
   return { date, departureSecs };
 }
@@ -137,7 +136,7 @@ export function planTransitOptions(
   if (sources.length === 0) return { ok: false, error: "출발지 주변 3km 내에 역이 없습니다." };
   if (targets.length === 0) return { ok: false, error: "도착지 주변 3km 내에 역이 없습니다." };
 
-  const resolved = resolveDeparture(tt, departureHour * 3600, travelDate);
+  const resolved = resolveDeparture(tt, Math.round(departureHour * 3600), travelDate);
   if (!resolved) {
     return { ok: false, error: "해당 날짜의 시간표가 없습니다 (데이터 갱신 필요)." };
   }
@@ -175,7 +174,13 @@ export function planTransitOptions(
   const options = ranked.map(({ j }) => {
     const access = sourceOffset.get(j.legs[0].fromStop) ?? 0;
     const egress = targetOffset.get(j.legs[j.legs.length - 1].toStop) ?? 0;
-    return journeyToResult(tt, j, access, egress, { originLat, originLng, destLat, destLng });
+    const result = journeyToResult(tt, j, access, egress, { originLat, originLng, destLat, destLng });
+    // 고정 출발 질의는 첫 열차 대기까지 일정에 포함한다. 출발 후보 검색은 실제 출발 기준을 유지한다.
+    return {
+      ...result,
+      startSecs: departureSecs,
+      durationMinutes: Math.max(1, Math.ceil((result.endSecs - departureSecs) / 60)),
+    };
   });
 
   // 도보가 최선 경로보다 빠른 초근거리면 도보를 추천(첫 옵션)으로

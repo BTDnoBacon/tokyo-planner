@@ -89,7 +89,7 @@ function walkPath(
 export interface TransitResult {
   steps: TransitStep[];
   paths: TransitPath[];
-  /** 출발지 도보 시작 ~ 도착지 도보 종료 (초, 서비스일 기준) */
+  /** 출발 ~ 도착 (초, 서비스일 기준). 고정 출발 질의는 첫 열차 대기를 포함한다. */
   startSecs: number;
   endSecs: number;
   durationMinutes: number;
