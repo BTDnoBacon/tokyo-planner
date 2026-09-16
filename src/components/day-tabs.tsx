@@ -31,7 +31,7 @@ export default function DayTabs() {
           >
             <button
               onClick={() => setActiveDay(i)}
-              className={`flex items-center gap-1 py-1 pl-2.5 ${removable ? "pr-1" : "pr-2.5"}`}
+              className={`flex min-h-9 items-center gap-1 py-1.5 pl-3.5 ${removable ? "pr-1.5" : "pr-3.5"}`}
             >
               <span className="font-medium whitespace-nowrap">Day {i + 1}</span>
               {day.places.length > 0 && (
@@ -43,7 +43,7 @@ export default function DayTabs() {
             {removable && (
               <button
                 onClick={() => handleRemove(i, day.places.length)}
-                className="py-1 pl-0.5 pr-2 text-red-200 hover:text-white transition-colors leading-none"
+                className="flex min-h-9 items-center py-1.5 pr-3 pl-1 leading-none text-red-200 transition-colors hover:text-white"
                 aria-label={`Day ${i + 1} 삭제`}
               >
                 ×
@@ -54,7 +54,7 @@ export default function DayTabs() {
       })}
       <button
         onClick={addDay}
-        className="shrink-0 rounded-full border border-zinc-200 px-2.5 py-1 text-xs text-zinc-500 hover:border-red-300 hover:text-red-500 transition-colors"
+        className="flex min-h-9 shrink-0 items-center rounded-full border border-zinc-200 px-3.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
         aria-label="일차 추가"
       >
         +

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { buildSchedule } from "@/lib/schedule";
 import { usePlaces } from "@/lib/places-context";
 import { useTravelDate } from "@/lib/use-travel-date";
 import { computeSegment, computeSegmentOptions, computeSegmentDepartures, type TransitResult } from "@/lib/segment-calc";
@@ -73,7 +74,7 @@ function TransitBlock({
   travelDate?: string;
 }) {
   const {
-    places, transits, transitSteps, activeDayIndex,
+    places, transits, transitSteps, activeDayIndex, planGeneration,
     updateTransit, setSegmentForDay, setDirectionsResult, setTransitSteps, setTransitPaths,
   } = usePlaces();
   const transit = transits.find((t) => t.fromId === fromId && t.toId === toId);
@@ -85,9 +86,14 @@ function TransitBlock({
   const [options, setOptions] = useState<TransitResult[] | null>(null);
   // 출발 시간대 프로필 (rRAPTOR) — 구간 시작 시각부터 1시간
   const [departures, setDepartures] = useState<TransitResult[] | null>(null);
+  const requestVersion = useRef(0);
+  useEffect(() => {
+    // 출발 조건이나 플랜이 바뀌면 이전 검색·지도 콜백은 폐기한다.
+    return () => { requestVersion.current += 1; };
+  }, [places, departureMinutes, travelDate, activeDayIndex, planGeneration]);
 
   // 엔진의 서비스일 기준 초 ↔ 타임라인 분 변환 기준 (심야 0~4시는 전날 24h+로 표현)
-  const engineBaseSecs = departureMinutes * 60 + (departureMinutes < 240 ? 86400 : 0);
+  const engineBaseSecs = departureMinutes * 60 - Math.floor((departureMinutes - 240) / 1440) * 86400;
 
   const currentMode: TransportMode = transit?.mode ?? "walk";
   const currentMin = transit?.minutes ?? 15;
@@ -108,8 +114,10 @@ function TransitBlock({
     setTransitSteps(fromId, toId, null);
     setTransitPaths(fromId, toId, null);
 
+    const version = ++requestVersion.current;
     startTransition(async () => {
       const result = await computeSegment(mode, from, to, departureHour, travelDate);
+      if (version !== requestVersion.current) return;
       if (!result.ok) {
         // 항목을 만들지 않는다 — 가짜 시간이 일정에 섞이지 않게 (기존 값 유지)
         setAutoError(result.error);
@@ -134,6 +142,7 @@ function TransitBlock({
               travelMode: google.maps.TravelMode.WALKING,
             },
             (sdkResult, status) => {
+              if (version !== requestVersion.current) return;
               if (status === google.maps.DirectionsStatus.OK && sdkResult) {
                 setDirectionsResult(fromId, toId, sdkResult, day);
               }
@@ -148,7 +157,10 @@ function TransitBlock({
 
   function handleMinChange(raw: string) {
     const val = parseInt(raw, 10);
-    if (!isNaN(val) && val > 0) updateTransit(fromId, toId, currentMode, val);
+    if (!isNaN(val) && val > 0) {
+      requestVersion.current += 1;
+      updateTransit(fromId, toId, currentMode, val);
+    }
   }
 
   // 대안 경로 목록 토글 — 엔진의 Pareto 집합(빠른 환승 vs 느린 직통 등)을 보여준다
@@ -162,8 +174,10 @@ function TransitBlock({
     if (!from || !to) return;
     setAutoError(null);
     setDepartures(null);
+    const version = ++requestVersion.current;
     startTransition(async () => {
       const result = await computeSegmentOptions(from, to, departureHour, travelDate);
+      if (version !== requestVersion.current) return;
       if (!result.ok) {
         setAutoError(result.error);
         return;
@@ -183,8 +197,10 @@ function TransitBlock({
     if (!from || !to) return;
     setAutoError(null);
     setOptions(null);
+    const version = ++requestVersion.current;
     startTransition(async () => {
       const result = await computeSegmentDepartures(from, to, departureMinutes, travelDate);
+      if (version !== requestVersion.current) return;
       if (!result.ok) {
         setAutoError(result.error);
         return;
@@ -194,6 +210,7 @@ function TransitBlock({
   }
 
   function applyResult(opt: TransitResult, minutes: number) {
+    requestVersion.current += 1;
     const day = activeDayIndex;
     const walkOnly = opt.steps.every((s) => s.type === "walk");
     setSegmentForDay(day, fromId, toId, walkOnly ? "walk" : "transit", minutes);
@@ -223,18 +240,20 @@ function TransitBlock({
         <div className="bg-zinc-50 border border-zinc-100 rounded-lg px-3 py-2 space-y-2">
           {/* 1행: 수단 선택 + 시간 입력 */}
           <div className="flex items-center gap-2">
-            <div className="flex gap-0.5">
+            <div className="flex gap-1">
               {TRANSPORT_OPTIONS.map((opt) => (
                 <button
                   key={opt.mode}
                   onClick={() => handleModeClick(opt.mode)}
                   disabled={isPending}
-                  className={`rounded px-2 py-0.5 text-sm transition-colors disabled:opacity-50 ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg text-base transition-colors disabled:opacity-50 ${
                     currentMode === opt.mode
                       ? "bg-zinc-700 text-white"
-                      : "text-zinc-400 hover:text-zinc-600"
+                      : "text-zinc-400 hover:bg-white hover:text-zinc-600"
                   }`}
                   title={opt.label}
+                  aria-label={opt.label}
+                  aria-pressed={currentMode === opt.mode}
                 >
                   {opt.icon}
                 </button>
@@ -247,12 +266,13 @@ function TransitBlock({
                 min={1}
                 max={300}
                 value={currentMin}
+                aria-label="이동 시간(분)"
                 onChange={(e) => handleMinChange(e.target.value)}
-                className="w-10 text-center text-xs border border-zinc-200 rounded px-1 py-0.5 outline-none focus:border-zinc-400 bg-white"
+                className="h-9 w-12 rounded-lg border border-zinc-200 bg-white px-1 text-center text-sm outline-none focus:border-zinc-400"
               />
               <span className="text-xs text-zinc-400">분</span>
             </div>
-            <span className="text-xs text-zinc-500">{currentOption.icon} {currentOption.label}</span>
+            <span className="truncate text-xs text-zinc-500">{currentOption.label}</span>
           </div>
 
           {/* 2행: 상태/경로 보기/다른 경로 */}
@@ -262,7 +282,7 @@ function TransitBlock({
               {!isPending && steps && steps.length > 0 && (
                 <button
                   onClick={() => setShowSteps((v) => !v)}
-                  className="text-xs px-2.5 py-0.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
+                  className="text-xs px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
                 >
                   {showSteps ? "접기" : "경로 보기"}
                 </button>
@@ -271,13 +291,13 @@ function TransitBlock({
                 <>
                   <button
                     onClick={handleToggleOptions}
-                    className="text-xs px-2.5 py-0.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
+                    className="text-xs px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
                   >
                     {options ? "닫기" : "다른 경로"}
                   </button>
                   <button
                     onClick={handleToggleDepartures}
-                    className="text-xs px-2.5 py-0.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
+                    className="text-xs px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
                   >
                     {departures ? "닫기" : "출발 시간"}
                   </button>
@@ -302,7 +322,7 @@ function TransitBlock({
                 <li key={i}>
                   <button
                     onClick={() => handlePickOption(opt)}
-                    className="w-full rounded-lg border border-zinc-100 bg-white px-3 py-1.5 text-left hover:border-red-300 transition-colors"
+                    className="w-full rounded-lg border border-zinc-100 bg-white px-3 py-2.5 text-left hover:border-red-300 transition-colors"
                   >
                     <span className="text-xs font-medium text-zinc-700">
                       {formatTime(Math.floor(opt.endSecs / 60))} 도착 · {opt.durationMinutes}분 ·{" "}
@@ -334,7 +354,7 @@ function TransitBlock({
                 <li key={i}>
                   <button
                     onClick={() => handlePickDeparture(opt)}
-                    className="w-full rounded-lg border border-zinc-100 bg-white px-3 py-1.5 text-left hover:border-red-300 transition-colors"
+                    className="w-full rounded-lg border border-zinc-100 bg-white px-3 py-2.5 text-left hover:border-red-300 transition-colors"
                   >
                     <span className="text-xs font-medium text-zinc-700">
                       {formatTime(Math.floor(opt.startSecs / 60))} 출발 →{" "}
@@ -360,7 +380,7 @@ function TransitBlock({
 }
 
 export default function Timeline() {
-  const { places, transits, startHour, setStartHour } = usePlaces();
+  const { places, transits, startHour, setStartHour, activeDayIndex, planGeneration } = usePlaces();
   // 활성 루트의 날짜 + 일차 → 전철 시각표 캘린더(평일/주말)에 반영
   const travelDate = useTravelDate();
 
@@ -372,42 +392,15 @@ export default function Timeline() {
     );
   }
 
-  let cursor = startHour * 60;
-  const blocks: {
-    type: "place" | "transit";
-    key: string;
-    start: number;
-    end: number;
-    placeIndex?: number;
-    fromId?: string;
-    toId?: string;
-  }[] = [];
-
-  places.forEach((place, i) => {
-    const start = cursor;
-    const end = cursor + place.stayMinutes;
-    blocks.push({ type: "place", key: place.id, start, end, placeIndex: i });
-    cursor = end;
-
-    if (i < places.length - 1) {
-      const next = places[i + 1];
-      const transit = transits.find((t) => t.fromId === place.id && t.toId === next.id);
-      const tMin = transit?.minutes ?? 15;
-      blocks.push({
-        type: "transit",
-        key: `${place.id}-${next.id}`,
-        start: cursor,
-        end: cursor + tMin,
-        fromId: place.id,
-        toId: next.id,
-      });
-      cursor += tMin;
-    }
-  });
+  const { blocks, end: cursor } = buildSchedule(places, transits, startHour);
 
   return (
     <div className="mt-2 space-y-1">
+      {blocks.some((b) => b.type === "transit" && !transits.some((t) => t.fromId === b.fromId && t.toId === b.toId)) && (
+        <p className="mb-3 text-xs text-amber-700">아직 계산되지 않은 이동은 임시 15분으로 표시됩니다. 예약 도착 예상은 계산 후 확인하세요.</p>
+      )}
       {/* 시작 시간 선택 */}
+      {cursor - startHour * 60 > 600 && <p className="mb-3 text-xs text-amber-700">10시간이 넘는 일정입니다. 휴식이나 방문 장소 수를 확인해보세요.</p>}
       <div className="flex items-center gap-1.5 mb-3">
         <span className="text-xs text-zinc-400 shrink-0">시작</span>
         <div className="flex flex-wrap gap-1">
@@ -415,7 +408,7 @@ export default function Timeline() {
             <button
               key={h}
               onClick={() => setStartHour(h)}
-              className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
+              className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
                 startHour === h
                   ? "bg-zinc-800 text-white"
                   : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200"
@@ -447,6 +440,12 @@ export default function Timeline() {
                 <p className="text-sm font-medium text-zinc-800 mt-0.5 leading-snug">
                   {place.name}
                 </p>
+                {place.appointmentMinutes !== undefined && (
+                  <p className={`mt-1 text-xs ${block.lateMinutes ? "font-medium text-red-600" : "text-emerald-700"}`}>
+                    예약 {place.appointmentMinutes >= 1440 ? "+1일 " : ""}{formatTime(place.appointmentMinutes)} · {block.lateMinutes ? `${block.lateMinutes}분 지각 예상` : `${block.waitMinutes ?? 0}분 여유`}
+                  </p>
+                )}
+                {!!block.bufferMinutes && <p className="mt-1 text-xs text-blue-700">방문 후 준비·휴식 {block.bufferMinutes}분</p>}
                 {place.memo && (
                   <p className="text-xs text-zinc-400 mt-0.5 leading-snug break-words">
                     {place.memo}
@@ -464,10 +463,10 @@ export default function Timeline() {
 
           return (
             <TransitBlock
-              key={block.key}
+              key={`${planGeneration}:${activeDayIndex}:${block.key}:${block.start}:${travelDate ?? ""}`}
               fromId={block.fromId!}
               toId={block.toId!}
-              departureHour={startHour}
+              departureHour={block.start / 60}
               departureMinutes={block.start}
               travelDate={travelDate}
             />
@@ -486,9 +485,10 @@ export default function Timeline() {
       {(() => {
         const totalMinutes = cursor - startHour * 60;
         const stayMinutes = places.reduce((s, p) => s + p.stayMinutes, 0);
-        const transitMinutes = totalMinutes - stayMinutes;
+        const transitMinutes = blocks.filter((b) => b.type === "transit").reduce((sum, b) => sum + b.end - b.start, 0);
+        const spareMinutes = totalMinutes - stayMinutes - transitMinutes;
         return (
-          <div className="mt-3 rounded-xl bg-zinc-50 border border-zinc-100 px-3 py-2.5 flex gap-4 text-xs text-zinc-500">
+          <div className="mt-3 rounded-xl bg-zinc-50 border border-zinc-100 px-3 py-2.5 flex flex-wrap gap-4 text-xs text-zinc-500">
             <div>
               <p className="text-zinc-400">총 시간</p>
               <p className="font-medium text-zinc-700 mt-0.5">{formatDuration(totalMinutes)}</p>
@@ -500,6 +500,10 @@ export default function Timeline() {
             <div>
               <p className="text-zinc-400">이동</p>
               <p className="font-medium text-zinc-700 mt-0.5">{formatDuration(transitMinutes)}</p>
+            </div>
+            <div>
+              <p className="text-zinc-400">대기·휴식</p>
+              <p className="font-medium text-zinc-700 mt-0.5">{formatDuration(spareMinutes)}</p>
             </div>
             <div>
               <p className="text-zinc-400">장소</p>

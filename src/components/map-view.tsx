@@ -79,8 +79,9 @@ function PlaceSearch() {
   }, [placesLib, map, addPlace]);
 
   if (!placesLib) return null;
+  // md(태블릿)에서는 지도 폭이 좁아 위젯과 겹치지 않도록 검색창도 좁힌다
   return (
-    <div className="absolute top-3 left-1/2 z-10 w-64 -translate-x-1/2 md:w-80">
+    <div className="absolute top-3 right-28 left-3 z-10 md:right-auto md:left-3 md:w-56 md:translate-x-0 lg:left-1/2 lg:w-80 lg:-translate-x-1/2">
       <input
         ref={inputRef}
         type="text"
@@ -95,6 +96,27 @@ function PlaceSearch() {
       )}
     </div>
   );
+}
+
+/** 기본 컨트롤을 우하단으로 몰아 상단(검색·위젯)과 겹치지 않게 한다 */
+function MapControls() {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    map.setOptions({
+      fullscreenControl: false,
+      streetViewControl: false,
+      mapTypeControl: true,
+      mapTypeControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_BOTTOM,
+        style: google.maps.MapTypeControlStyle.DROPDOWN_MENU,
+      },
+      zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+    });
+  }, [map]);
+
+  return null;
 }
 
 function MapClickHandler() {
@@ -341,6 +363,7 @@ export default function MapView() {
         className="w-full h-full"
       >
         <PlaceSearch />
+        <MapControls />
         <MapClickHandler />
         <PlaceMarkers />
         <RouteRenderers />

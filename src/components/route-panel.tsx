@@ -14,7 +14,8 @@ function formatDate(dateStr: string) {
   return `${y}.${m}.${d}`;
 }
 
-export default function RoutePanel() {
+/** onLoad: 루트를 불러오거나 새로 저장한 직후 호출 — 오버레이를 닫는 용도 */
+export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
   const { routes, saveRoute, deleteRoute, updateRoute, setActiveRouteId, activeRouteId } = useRoutes();
   const { days, loadFromDays } = usePlaces();
 
@@ -40,6 +41,7 @@ export default function RoutePanel() {
     setActiveRouteId(route.id);
     setSaving(false);
     setRouteName("");
+    onLoad?.();
   }
 
   // 활성 루트에 현재 편집 내용 덮어쓰기 — 이름·날짜는 유지
@@ -54,10 +56,11 @@ export default function RoutePanel() {
     if (!route) return;
     loadFromDays(route.days);
     setActiveRouteId(id);
+    onLoad?.();
   }
 
   return (
-    <div className="px-4 py-3 border-b border-zinc-100">
+    <div className="px-4 py-3">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-zinc-400 uppercase tracking-wider">저장된 루트</span>
         <div className="flex items-center gap-1">
@@ -65,7 +68,7 @@ export default function RoutePanel() {
             <button
               onClick={handleOverwrite}
               disabled={totalPlaceCount === 0}
-              className="text-xs px-2 py-0.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-xs px-3 py-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {overwriteSaved ? "저장됨 ✓" : "저장"}
             </button>
@@ -73,7 +76,7 @@ export default function RoutePanel() {
           <button
             onClick={() => setSaving((v) => !v)}
             disabled={totalPlaceCount === 0}
-            className={`text-xs px-2 py-0.5 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`text-xs px-3 py-1.5 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               activeRouteId
                 ? "border border-zinc-200 text-zinc-500 hover:border-red-300 hover:text-red-500"
                 : "bg-red-500 text-white hover:bg-red-600"
@@ -164,7 +167,7 @@ export default function RoutePanel() {
                     onClick={() => {
                       if (window.confirm(`'${route.name}' 루트를 삭제할까요?`)) deleteRoute(route.id);
                     }}
-                    className="shrink-0 text-zinc-300 hover:text-red-400 transition-colors text-base leading-none mt-0.5"
+                    className="-mr-1.5 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-zinc-300 transition-colors hover:bg-white hover:text-red-400"
                     aria-label="루트 삭제"
                   >
                     ×

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import type { Place } from "@/lib/types";
 import { usePlaces } from "@/lib/places-context";
 import {
   DndContext,
@@ -148,7 +149,7 @@ function MoveDaySelect({ placeId }: { placeId: string }) {
         if (!Number.isNaN(idx)) movePlaceToDay(placeId, idx);
       }}
       aria-label="다른 일차로 이동"
-      className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-xs text-zinc-500 hover:border-red-300 hover:text-red-500 transition-colors cursor-pointer outline-none focus:border-red-400"
+      className="shrink-0 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-500 hover:border-red-300 hover:text-red-500 transition-colors cursor-pointer outline-none focus:border-red-400"
     >
       <option value="" disabled>
         Day 이동
@@ -164,8 +165,8 @@ function MoveDaySelect({ placeId }: { placeId: string }) {
   );
 }
 
-function SortablePlaceItem({ place }: { place: { id: string; name: string; order: number; stayMinutes: number; memo?: string } }) {
-  const { removePlace, updateStayMinutes } = usePlaces();
+function SortablePlaceItem({ place }: { place: Place }) {
+  const { removePlace, updateStayMinutes, updatePlaceOptions } = usePlaces();
   const {
     attributes,
     listeners,
@@ -173,13 +174,19 @@ function SortablePlaceItem({ place }: { place: { id: string; name: string; order
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: place.id });
+  } = useSortable({ id: place.id, disabled: !!place.lodgingRole });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
   };
+
+  if (place.lodgingRole) return (
+    <li ref={setNodeRef} className="rounded-xl bg-blue-50 px-3 py-3 text-sm text-blue-900">
+      🏨 {place.name}<span className="ml-2 text-xs">{place.lodgingRole === "start" ? "출발" : "복귀"}</span>
+    </li>
+  );
 
   return (
     <li
@@ -192,7 +199,7 @@ function SortablePlaceItem({ place }: { place: { id: string; name: string; order
         <button
           {...attributes}
           {...listeners}
-          className="mt-0.5 shrink-0 text-zinc-300 hover:text-zinc-500 cursor-grab active:cursor-grabbing touch-none"
+          className="-ml-2 flex h-9 w-7 shrink-0 cursor-grab items-center justify-center text-zinc-300 transition-colors hover:text-zinc-500 active:cursor-grabbing touch-none"
           aria-label="드래그해서 순서 변경"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
@@ -210,19 +217,20 @@ function SortablePlaceItem({ place }: { place: { id: string; name: string; order
         <PlaceNameEditor id={place.id} name={place.name} />
         <button
           onClick={() => removePlace(place.id)}
-          className="shrink-0 text-zinc-300 hover:text-red-400 transition-colors text-base leading-none"
+          className="-mt-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-zinc-300 transition-colors hover:bg-white hover:text-red-400"
           aria-label="장소 삭제"
         >
           ×
         </button>
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-1">
+      {/* 체류 시간 — 모바일은 가로 스크롤 한 줄, 데스크톱(마우스)은 줄바꿈 */}
+      <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-x-visible">
         {STAY_OPTIONS.map((min) => (
           <button
             key={min}
             onClick={() => updateStayMinutes(place.id, min)}
-            className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
+            className={`shrink-0 rounded-full px-3 py-2 text-xs transition-colors ${
               place.stayMinutes === min
                 ? "bg-red-500 text-white"
                 : "bg-white border border-zinc-200 text-zinc-500 hover:border-red-300 hover:text-red-500"
@@ -234,6 +242,31 @@ function SortablePlaceItem({ place }: { place: { id: string; name: string; order
         <MoveDaySelect placeId={place.id} />
       </div>
 
+      <details className="mt-2 text-xs text-zinc-600">
+        <summary className="cursor-pointer py-2">예약·여유 시간{place.appointmentMinutes !== undefined ? " · 예약 있음" : ""}</summary>
+        <div className="mt-2 space-y-2">
+          <label className="flex items-center justify-between gap-2">
+            예약 시각
+            <input type="time" aria-label={`${place.name} 예약 시각`}
+              value={place.appointmentMinutes === undefined ? "" : `${String(Math.floor(place.appointmentMinutes / 60) % 24).padStart(2, "0")}:${String(place.appointmentMinutes % 60).padStart(2, "0")}`}
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(":").map(Number);
+                updatePlaceOptions(place.id, { appointmentMinutes: e.target.value ? h * 60 + m + ((place.appointmentMinutes ?? 0) >= 1440 ? 1440 : 0) : undefined });
+              }} className="rounded border border-zinc-200 bg-white p-1" />
+          </label>
+          {place.appointmentMinutes !== undefined && <div className="flex justify-between">
+            <label><input type="checkbox" checked={place.appointmentMinutes >= 1440}
+              onChange={(e) => updatePlaceOptions(place.id, { appointmentMinutes: place.appointmentMinutes! % 1440 + (e.target.checked ? 1440 : 0) })} /> 다음 날 예약</label>
+            <button onClick={() => updatePlaceOptions(place.id, { appointmentMinutes: undefined })}>예약 해제</button>
+          </div>}
+          <label className="flex items-center justify-between gap-2">방문 후 준비·휴식
+            <select value={place.bufferMinutes ?? 0} onChange={(e) => updatePlaceOptions(place.id, { bufferMinutes: Number(e.target.value) })}
+              className="rounded border border-zinc-200 bg-white p-1">
+              {[0, 5, 10, 15, 20, 30, 60].map((m) => <option key={m} value={m}>{m}분</option>)}
+            </select>
+          </label>
+        </div>
+      </details>
       <PlaceMemoEditor id={place.id} memo={place.memo} />
     </li>
   );
