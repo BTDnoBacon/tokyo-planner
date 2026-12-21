@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PlacesProvider } from "@/lib/places-context";
 import { RoutesProvider } from "@/lib/routes-context";
+import { UiProvider } from "@/lib/ui-context";
 import WeatherWidget from "@/components/weather-widget";
 import CurrencyWidget from "@/components/currency-widget";
 import WidgetSummary from "@/components/widget-summary";
@@ -18,31 +19,33 @@ export default function Home() {
   return (
     <RoutesProvider>
       <PlacesProvider>
-        <AutoTransit />
-        <SharedPlanLoader />
-        {/* 모바일: 지도 전체 화면 + 플래너 바텀시트 / 데스크톱: 좌측 사이드바 */}
-        <div className="relative h-dvh overflow-hidden md:flex">
-          {/* 모바일: 접힌 시트(PEEK_HEIGHT=88px) 위까지만 지도 — 구글 로고·컨트롤이 가려지지 않게 */}
-          <main className="absolute inset-x-0 top-0 bottom-22 md:relative md:inset-auto md:flex-1">
-            <MapViewDynamic />
-            {/* 지도 우측 상단 위젯 — 모바일에서는 요약 pill로 접힌다 */}
-            <MapWidgets
-              summary={
-                <Suspense fallback={<span className="text-zinc-400">불러오는 중</span>}>
-                  <WidgetSummary />
+        <UiProvider>
+          <AutoTransit />
+          <SharedPlanLoader />
+          {/* 모바일: 지도 전체 화면 + 플래너 바텀시트 / 데스크톱: 좌측 사이드바 */}
+          <div className="relative h-dvh overflow-hidden md:flex">
+            {/* 모바일: 접힌 시트(PEEK_HEIGHT=88px) 위까지만 지도 — 구글 로고·컨트롤이 가려지지 않게 */}
+            <main className="absolute inset-x-0 top-0 bottom-22 md:relative md:inset-auto md:flex-1">
+              <MapViewDynamic />
+              {/* 지도 우측 상단 위젯 — 모바일에서는 요약 pill로 접힌다 */}
+              <MapWidgets
+                summary={
+                  <Suspense fallback={<span className="text-zinc-400">불러오는 중</span>}>
+                    <WidgetSummary />
+                  </Suspense>
+                }
+              >
+                <Suspense fallback={<WidgetSkeleton />}>
+                  <WeatherWidget />
                 </Suspense>
-              }
-            >
-              <Suspense fallback={<WidgetSkeleton />}>
-                <WeatherWidget />
-              </Suspense>
-              <Suspense fallback={<WidgetSkeleton />}>
-                <CurrencyWidget />
-              </Suspense>
-            </MapWidgets>
-          </main>
-          <Sidebar />
-        </div>
+                <Suspense fallback={<WidgetSkeleton />}>
+                  <CurrencyWidget />
+                </Suspense>
+              </MapWidgets>
+            </main>
+            <Sidebar />
+          </div>
+        </UiProvider>
       </PlacesProvider>
     </RoutesProvider>
   );
