@@ -5,6 +5,7 @@
 import type { Timetable } from "./types";
 import type { TransitStep } from "../types";
 import type { Journey } from "./raptor";
+import { routeDisplayName } from "./route-name";
 
 const WALK_SPEED_MPS = 4.8 / 3.6;
 const DETOUR_FACTOR = 1.3;
@@ -146,7 +147,7 @@ export function journeyToResult(
     const meta = tt.routes[tt.routeMetaIndex[leg.route!]];
     steps.push({
       type: "train",
-      lineName: meta.longName + (leg.inSeatContinuation ? " (직통)" : ""),
+      lineName: routeDisplayName(meta) + (leg.inSeatContinuation ? " (직통)" : ""),
       fromStation: tt.stopNamesKo[leg.fromStop] || tt.stopNames[leg.fromStop],
       toStation: tt.stopNamesKo[leg.toStop] || tt.stopNames[leg.toStop],
       minutes: Math.max(1, Math.round((leg.arrivalSecs - leg.departureSecs) / 60)),

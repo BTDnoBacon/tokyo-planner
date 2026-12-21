@@ -11,7 +11,7 @@ import type { Timetable } from "./types";
  */
 
 const MAGIC = 0x544b5254; // "TKRT"
-export const FORMAT_VERSION = 2; // v2: 노선 선형(shapes) 필드 추가
+export const FORMAT_VERSION = 3; // v2: 노선 선형(shapes) 필드 추가, v3: 노선 ko/en 표시명
 
 type BlobType = "i32" | "f64" | "f32" | "u8";
 

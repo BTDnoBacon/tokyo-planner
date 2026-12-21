@@ -10,7 +10,7 @@ const WEEKDAY: ServiceCalendar = {
   addedDates: [], removedDates: [],
 };
 const meta = (id: string): RouteMeta => ({
-  id, agencyId: "Ag", shortName: id, longName: `${id}선`, type: 2, color: "FF0000", textColor: "FFFFFF",
+  id, agencyId: "Ag", shortName: id, longName: `${id}선`, nameKo: "", nameEn: "", type: 2, color: "FF0000", textColor: "FFFFFF",
 });
 const stop = (id: string, lat: number, lon = 139.0) => ({
   id, name: id, nameKo: `${id}역`, nameEn: id, lat, lon, isStation: false, parentId: "",

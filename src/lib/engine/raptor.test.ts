@@ -19,7 +19,7 @@ const TUE = 20260901; // 화요일
 const SUN = 20260830; // 일요일
 
 function meta(id: string): RouteMeta {
-  return { id, agencyId: "Ag", shortName: id, longName: id, type: 2, color: "", textColor: "" };
+  return { id, agencyId: "Ag", shortName: id, longName: id, nameKo: "", nameEn: "", type: 2, color: "", textColor: "" };
 }
 
 function stop(id: string, lat: number, lon = 139.0, parentId = "") {

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { deserializeTimetable } from "../../src/lib/engine/format";
 import { route as raptor } from "../../src/lib/engine/raptor";
 import { findStopsByKoName } from "./lookup";
+import { routeDisplayName } from "../../src/lib/engine/route-name";
 
 function fmt(secs: number): string {
   const h = Math.floor(secs / 3600);
@@ -62,7 +63,7 @@ if (journeys.length === 0) {
         const meta = tt.routes[tt.routeMetaIndex[leg.route!]];
         const cont = leg.inSeatContinuation ? " (직통)" : "";
         console.log(
-          `   ${meta.longName}${cont} ${fmt(leg.departureSecs)} ${from} → ${fmt(leg.arrivalSecs)} ${to}`
+          `   ${routeDisplayName(meta)}${cont} ${fmt(leg.departureSecs)} ${from} → ${fmt(leg.arrivalSecs)} ${to}`
         );
       }
     }

@@ -34,17 +34,24 @@ export function runPipeline() {
   const total = performance.now();
   console.log("GTFS → Timetable 빌드 시작");
 
-  // ── translations (역명 ko/en) ──
+  // ── translations (역명·노선명 ko/en) ──
   let done = step("translations.txt");
   const nameKo = new Map<string, string>();
   const nameEn = new Map<string, string>();
+  const routeNameKo = new Map<string, string>();
+  const routeNameEn = new Map<string, string>();
   for (const rec of parseCsvRecords(read("translations.txt"))) {
-    if (rec.get("table_name") !== "stops" || rec.get("field_name") !== "stop_name") continue;
+    const table = rec.get("table_name");
+    const field = rec.get("field_name");
     const lang = rec.get("language");
-    if (lang === "ko") nameKo.set(rec.get("record_id"), rec.get("translation"));
-    else if (lang === "en") nameEn.set(rec.get("record_id"), rec.get("translation"));
+    let ko: Map<string, string>, en: Map<string, string>;
+    if (table === "stops" && field === "stop_name") [ko, en] = [nameKo, nameEn];
+    else if (table === "routes" && field === "route_long_name") [ko, en] = [routeNameKo, routeNameEn];
+    else continue;
+    if (lang === "ko") ko.set(rec.get("record_id"), rec.get("translation"));
+    else if (lang === "en") en.set(rec.get("record_id"), rec.get("translation"));
   }
-  done(`ko ${nameKo.size} / en ${nameEn.size}`);
+  done(`역 ko ${nameKo.size} / en ${nameEn.size}, 노선 ko ${routeNameKo.size} / en ${routeNameEn.size}`);
 
   // ── stops ──
   done = step("stops.txt");
@@ -69,11 +76,14 @@ export function runPipeline() {
   done = step("routes.txt");
   const routes: RouteMeta[] = [];
   for (const rec of parseCsvRecords(read("routes.txt"))) {
+    const id = rec.get("route_id");
     routes.push({
-      id: rec.get("route_id"),
+      id,
       agencyId: rec.get("agency_id"),
       shortName: rec.get("route_short_name"),
       longName: rec.get("route_long_name"),
+      nameKo: routeNameKo.get(id) ?? "",
+      nameEn: routeNameEn.get(id) ?? "",
       type: Number(rec.get("route_type")),
       color: rec.get("route_color"),
       textColor: rec.get("route_text_color"),
