@@ -24,7 +24,7 @@ function makeInput(): GtfsInput {
       { id: "ST", name: "B統合駅", nameKo: "비역", nameEn: "B Sta", lat: 35.01, lon: 139.0001, isStation: true, parentId: "" },
     ],
     routes: [
-      { id: "L1", agencyId: "Ag", shortName: "L1", longName: "라인1", type: 2, color: "FF0000", textColor: "FFFFFF" },
+      { id: "L1", agencyId: "Ag", shortName: "L1", longName: "라인1", nameKo: "", nameEn: "", type: 2, color: "FF0000", textColor: "FFFFFF" },
     ],
     trips: [
       { id: "t1", routeId: "L1", serviceId: "Weekday", headsign: "C행", stopTimes: [

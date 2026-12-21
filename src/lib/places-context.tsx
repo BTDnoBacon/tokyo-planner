@@ -4,6 +4,8 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 import type { DayPlan, Place, Transit, TransportMode, TransitStep } from "./types";
 import type { TransitPath } from "./engine/geo";
 import { loadDraft, saveDraft } from "./storage";
+import { withLodging, withoutLodging } from "./day-tools";
+import { segmentKey } from "./schedule";
 
 interface PlacesContextValue {
   places: Place[];
@@ -26,19 +28,21 @@ interface PlacesContextValue {
   updateStayMinutes: (id: string, minutes: number) => void;
   renamePlace: (id: string, name: string) => void;
   updateMemo: (id: string, memo: string) => void;
+  updatePlaceOptions: (id: string, patch: Partial<Pick<Place, "appointmentMinutes" | "bufferMinutes" | "completed">>) => void;
+  setLodging: (id: string, allDays: boolean) => void;
+  clearLodging: () => void;
+  applyOrder: (ids: string[]) => void;
   updateTransit: (fromId: string, toId: string, mode: TransportMode, minutes: number) => void;
   /**
    * 일차 지정 구간 쓰기 — 비동기 계산 결과용. 결과가 도착한 시점의 활성 일차가 아니라
-   * 계산을 시작한 일차에 기록된다. onlyIfAbsent면 이미 항목이 있는 구간(사용자 선택 포함)을
-   * 보호하기 위해 no-op.
+   * 계산을 시작한 일차에 기록된다.
    */
   setSegmentForDay: (
     dayIndex: number,
     fromId: string,
     toId: string,
     mode: TransportMode,
-    minutes: number,
-    opts?: { onlyIfAbsent?: boolean }
+    minutes: number
   ) => void;
   /** forDay를 주면 그 일차가 여전히 활성일 때만 캐시에 기록 (늦게 도착한 결과의 오염 방지) */
   setDirectionsResult: (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => void;
@@ -159,7 +163,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         days: prev.days.map((d, i) =>
-          i === dayIndex ? { ...d, places: [...d.places, entry] } : d
+          i === dayIndex ? { ...d, places: [...d.places.filter((p) => p.lodgingRole !== "end"), entry, ...d.places.filter((p) => p.lodgingRole === "end")].map((p, i) => ({ ...p, order: i + 1 })) } : d
         ),
       };
     });
@@ -177,6 +181,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
 
   const reorderPlaces = useCallback((fromIndex: number, toIndex: number) => {
     updateActiveDay((day) => {
+      if (day.places[fromIndex]?.lodgingRole || day.places[toIndex]?.lodgingRole) return day;
       const next = [...day.places];
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
@@ -199,6 +204,32 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       places: day.places.map((p) => (p.id === id ? { ...p, name } : p)),
     }));
   }, [updateActiveDay]);
+
+  const updatePlaceOptions = useCallback((id: string, patch: Partial<Pick<Place, "appointmentMinutes" | "bufferMinutes" | "completed">>) => {
+    updateActiveDay((day) => ({ ...day, places: day.places.map((p) => p.id === id ? { ...p, ...patch } : p) }));
+  }, [updateActiveDay]);
+
+  const setLodging = useCallback((id: string, allDays: boolean) => {
+    setPlan((prev) => {
+      const lodging = prev.days[prev.activeDayIndex].places.find((p) => p.id === id);
+      if (!lodging) return prev;
+      return { ...prev, days: prev.days.map((day, i) => allDays || i === prev.activeDayIndex ? withLodging(day, lodging) : day) };
+    });
+    clearAllCaches();
+  }, [clearAllCaches]);
+
+  const clearLodging = useCallback(() => {
+    updateActiveDay(withoutLodging);
+    clearAllCaches();
+  }, [updateActiveDay, clearAllCaches]);
+
+  const applyOrder = useCallback((ids: string[]) => {
+    updateActiveDay((day) => {
+      if (ids.length !== day.places.length || new Set(ids).size !== ids.length || ids.some((id) => !day.places.some((p) => p.id === id))) return day;
+      return { ...day, places: ids.map((id, i) => ({ ...day.places.find((p) => p.id === id)!, order: i + 1 })) };
+    });
+    clearAllCaches();
+  }, [updateActiveDay, clearAllCaches]);
 
   const updateMemo = useCallback((id: string, memo: string) => {
     const trimmed = memo.trim();
@@ -231,14 +262,12 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       fromId: string,
       toId: string,
       mode: TransportMode,
-      minutes: number,
-      opts?: { onlyIfAbsent?: boolean }
+      minutes: number
     ) => {
       setPlan((prev) => {
         const day = prev.days[dayIndex];
         if (!day) return prev;
         const exists = day.transits.findIndex((t) => t.fromId === fromId && t.toId === toId);
-        if (exists >= 0 && opts?.onlyIfAbsent) return prev; // 기존 항목(사용자 선택) 보호
         // 해당 장소들이 아직 그 일차에 있는지 확인 (이동/삭제됐으면 폐기)
         if (!day.places.some((p) => p.id === fromId) || !day.places.some((p) => p.id === toId)) {
           return prev;
@@ -261,7 +290,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setDirectionsResults((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (result === null) {
           const next = { ...prev };
           delete next[key];
@@ -277,7 +306,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, steps: TransitStep[] | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setTransitStepsState((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (steps === null) {
           const next = { ...prev };
           delete next[key];
@@ -297,7 +326,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, paths: TransitPath[] | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setTransitPathsState((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (paths === null) {
           const next = { ...prev };
           delete next[key];
@@ -342,7 +371,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
             // 대상 일차 끝에 append (memo/stayMinutes 유지, order 재부여)
             return {
               ...day,
-              places: [...day.places, { ...moved, order: day.places.length + 1 }],
+              places: [...day.places.filter((p) => p.lodgingRole !== "end"), moved, ...day.places.filter((p) => p.lodgingRole === "end")].map((p, idx) => ({ ...p, order: idx + 1 })),
             };
           }
           return day;
@@ -356,7 +385,10 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
   const addDay = useCallback(() => {
     setPlan((prev) => ({
       ...prev,
-      days: [...prev.days, createEmptyDay()],
+      days: [...prev.days, (() => {
+        const lodging = prev.days[prev.activeDayIndex].places.find((p) => p.lodgingRole === "start");
+        return lodging ? withLodging(createEmptyDay(), lodging) : createEmptyDay();
+      })()],
       activeDayIndex: prev.days.length,
     }));
     // 일차가 바뀌면 지도에는 활성 일차 경로만 보여야 하므로 캐시 초기화
@@ -416,6 +448,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
         draftLoaded, planGeneration,
         directionsResults, transitSteps, transitPaths,
         addPlace, removePlace, reorderPlaces, updateStayMinutes, renamePlace, updateMemo,
+        updatePlaceOptions, setLodging, clearLodging, applyOrder,
         updateTransit, setSegmentForDay, setDirectionsResult, setTransitSteps, setTransitPaths,
         movePlaceToDay, addDay, removeDay, setActiveDay, loadFromDays, clearAll,
       }}

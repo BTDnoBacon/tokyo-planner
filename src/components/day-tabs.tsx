@@ -1,64 +1,56 @@
 "use client";
 
 import { usePlaces } from "@/lib/places-context";
+import { useUi } from "@/lib/ui-context";
+import DayMenu from "@/components/itinerary/day-menu";
 
+/** 일차 줄 — Day 칩, 일차 추가, 여행 중 모드 토글, 일차 설정 메뉴 */
 export default function DayTabs() {
-  const { days, activeDayIndex, addDay, removeDay, setActiveDay } = usePlaces();
-
-  function handleRemove(index: number, placeCount: number) {
-    if (
-      placeCount > 0 &&
-      !window.confirm(`Day ${index + 1}의 장소 ${placeCount}곳이 함께 삭제됩니다. 계속할까요?`)
-    ) {
-      return;
-    }
-    removeDay(index);
-  }
+  const { days, activeDayIndex, addDay, setActiveDay } = usePlaces();
+  const { travelMode, setTravelMode } = useUi();
 
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-b border-zinc-100 shrink-0">
-      {days.map((day, i) => {
-        const isActive = i === activeDayIndex;
-        const removable = isActive && days.length > 1;
-        return (
-          <div
-            key={i}
-            className={`flex shrink-0 items-center rounded-full text-xs transition-colors ${
-              isActive
-                ? "bg-red-500 text-white"
-                : "bg-white border border-zinc-200 text-zinc-500 hover:border-red-300 hover:text-red-500"
-            }`}
-          >
+    <div className="flex shrink-0 items-center gap-1.5 border-b border-zinc-100 px-4 py-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+        {days.map((day, i) => {
+          const isActive = i === activeDayIndex;
+          return (
             <button
+              key={i}
               onClick={() => setActiveDay(i)}
-              className={`flex items-center gap-1 py-1 pl-2.5 ${removable ? "pr-1" : "pr-2.5"}`}
+              className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                isActive
+                  ? "bg-red-500 text-white"
+                  : "border border-zinc-200 bg-white text-zinc-500 hover:border-red-300 hover:text-red-500"
+              }`}
             >
               <span className="font-medium whitespace-nowrap">Day {i + 1}</span>
               {day.places.length > 0 && (
-                <span className={`text-[10px] ${isActive ? "text-red-100" : "text-zinc-400"}`}>
-                  {day.places.length}
-                </span>
+                <span className={`text-[10px] ${isActive ? "text-red-100" : "text-zinc-400"}`}>{day.places.length}</span>
               )}
             </button>
-            {removable && (
-              <button
-                onClick={() => handleRemove(i, day.places.length)}
-                className="py-1 pl-0.5 pr-2 text-red-200 hover:text-white transition-colors leading-none"
-                aria-label={`Day ${i + 1} 삭제`}
-              >
-                ×
-              </button>
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+        <button
+          onClick={addDay}
+          className="flex min-h-9 shrink-0 items-center rounded-full border border-zinc-200 px-3.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+          aria-label="일차 추가"
+        >
+          +
+        </button>
+      </div>
       <button
-        onClick={addDay}
-        className="shrink-0 rounded-full border border-zinc-200 px-2.5 py-1 text-xs text-zinc-500 hover:border-red-300 hover:text-red-500 transition-colors"
-        aria-label="일차 추가"
+        role="switch"
+        aria-checked={travelMode}
+        onClick={() => setTravelMode(!travelMode)}
+        className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+          travelMode ? "bg-zinc-900 text-white" : "border border-zinc-200 text-zinc-500 hover:border-zinc-400"
+        }`}
       >
-        +
+        <span className={`h-2 w-2 rounded-full ${travelMode ? "bg-emerald-400" : "bg-zinc-300"}`} />
+        여행 중
       </button>
+      <DayMenu />
     </div>
   );
 }

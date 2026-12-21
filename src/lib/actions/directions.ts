@@ -52,14 +52,16 @@ async function fetchGoogleRoutes(
   destLat: number,
   destLng: number,
   mode: "walking" | "driving",
-  departureHour: number
+  departureHour: number,
+  travelDate?: string
 ): Promise<DirectionsResponse> {
   const apiKey = process.env.GOOGLE_DIRECTIONS_API_KEY;
   if (!apiKey) return { ok: false, error: "Directions API 키가 없습니다." };
 
-  const d = new Date();
-  d.setHours(departureHour, 0, 0, 0);
-  if (d <= new Date()) d.setDate(d.getDate() + 1);
+  const todayJst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const d = new Date(`${travelDate ?? todayJst}T00:00:00+09:00`);
+  d.setTime(d.getTime() + Math.round(departureHour * 3600) * 1000);
+  if (!travelDate && d.getTime() <= Date.now()) d.setTime(d.getTime() + 86400000);
 
   const body = {
     origin: { location: { latLng: { latitude: originLat, longitude: originLng } } },
@@ -143,5 +145,5 @@ export async function fetchDirections(
   if (mode === "transit") {
     return fetchTransitEngine(originLat, originLng, destLat, destLng, departureHour, travelDate);
   }
-  return fetchGoogleRoutes(originLat, originLng, destLat, destLng, mode, departureHour);
+  return fetchGoogleRoutes(originLat, originLng, destLat, destLng, mode, departureHour, travelDate);
 }

@@ -27,6 +27,9 @@ export interface RouteMeta {
   agencyId: string;
   shortName: string;
   longName: string;
+  /** translations.txt 의 route_long_name 한국어·영어 (없으면 "") */
+  nameKo: string;
+  nameEn: string;
   /** GTFS route_type — 0 tram, 1 subway, 2 rail, 12 monorail 등 */
   type: number;
   /** "RRGGBB" (없으면 "") */

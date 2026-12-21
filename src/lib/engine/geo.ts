@@ -5,6 +5,7 @@
 import type { Timetable } from "./types";
 import type { TransitStep } from "../types";
 import type { Journey } from "./raptor";
+import { routeDisplayName } from "./route-name";
 
 const WALK_SPEED_MPS = 4.8 / 3.6;
 const DETOUR_FACTOR = 1.3;
@@ -89,7 +90,7 @@ function walkPath(
 export interface TransitResult {
   steps: TransitStep[];
   paths: TransitPath[];
-  /** 출발지 도보 시작 ~ 도착지 도보 종료 (초, 서비스일 기준) */
+  /** 출발 ~ 도착 (초, 서비스일 기준). 고정 출발 질의는 첫 열차 대기를 포함한다. */
   startSecs: number;
   endSecs: number;
   durationMinutes: number;
@@ -146,7 +147,7 @@ export function journeyToResult(
     const meta = tt.routes[tt.routeMetaIndex[leg.route!]];
     steps.push({
       type: "train",
-      lineName: meta.longName + (leg.inSeatContinuation ? " (직통)" : ""),
+      lineName: routeDisplayName(meta) + (leg.inSeatContinuation ? " (직통)" : ""),
       fromStation: tt.stopNamesKo[leg.fromStop] || tt.stopNames[leg.fromStop],
       toStation: tt.stopNamesKo[leg.toStop] || tt.stopNames[leg.toStop],
       minutes: Math.max(1, Math.round((leg.arrivalSecs - leg.departureSecs) / 60)),

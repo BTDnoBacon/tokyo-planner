@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildTimetable, type GtfsInput } from "../../../scripts/gtfs/transform";
 import { route as raptor } from "./raptor";
 import { nearbyPlatforms, journeyToResult } from "./geo";
+import { planTransit } from "./plan";
 import type { ServiceCalendar, RouteMeta } from "./types";
 
 const WEEKDAY: ServiceCalendar = {
@@ -9,7 +10,7 @@ const WEEKDAY: ServiceCalendar = {
   addedDates: [], removedDates: [],
 };
 const meta = (id: string): RouteMeta => ({
-  id, agencyId: "Ag", shortName: id, longName: `${id}선`, type: 2, color: "FF0000", textColor: "FFFFFF",
+  id, agencyId: "Ag", shortName: id, longName: `${id}선`, nameKo: "", nameEn: "", type: 2, color: "FF0000", textColor: "FFFFFF",
 });
 const stop = (id: string, lat: number, lon = 139.0) => ({
   id, name: id, nameKo: `${id}역`, nameEn: id, lat, lon, isStation: false, parentId: "",
@@ -30,6 +31,47 @@ const input: GtfsInput = {
   services: [WEEKDAY],
 };
 const tt = buildTimetable(input);
+
+describe("분 단위 출발 시각의 엔진 전달", () => {
+  it("다음 날 아침 출발은 다음 서비스일의 열차를 찾는다", () => {
+    const result = planTransit(tt, 35.0, 139.0, 35.2, 139.0, 32 + 59 / 60, "2026-09-01");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data.durationMinutes).toBe(21);
+  });
+  it("08:59에는 09:00 열차를 타고, 09:01에는 놓친다", () => {
+    const before = planTransit(tt, 35.0, 139.0, 35.2, 139.0, 8 + 59 / 60, "2026-09-01");
+    expect(before.ok).toBe(true);
+    if (before.ok) {
+      expect(before.data.durationMinutes).toBe(21);
+      expect(before.data.startSecs).toBe(h(8, 59));
+    }
+    expect(planTransit(tt, 35.0, 139.0, 35.2, 139.0, 9 + 1 / 60, "2026-09-01").ok)
+      .toBe(false);
+  });
+  it("열차 대기를 포함한 소요시간은 초 단위를 올림한다 (08:59:40 출발 → 20분 20초 → 21분)", () => {
+    const r = planTransit(tt, 35.0, 139.0, 35.2, 139.0, 8 + 59 / 60 + 40 / 3600, "2026-09-01");
+    expect(r.ok && r.data.durationMinutes).toBe(21);
+  });
+});
+
+describe("심야 출발의 서비스일 (04시 경계)", () => {
+  // 화요일 서비스일의 27:30(= 수요일 03:30) 막차
+  const late = buildTimetable({
+    ...input,
+    trips: [{
+      id: "n1", routeId: "R1", serviceId: "Weekday", headsign: "C행",
+      stopTimes: [0, 0, h(27, 30), h(27, 30), 2, 2, h(27, 50), h(27, 50)],
+    }],
+  });
+  it("수요일 03:20 출발은 화요일 서비스일의 27:30 열차를 탄다", () => {
+    const r = planTransit(late, 35.0, 139.0, 35.2, 139.0, 3 + 20 / 60, "2026-09-02");
+    expect(r.ok && r.data.durationMinutes).toBe(30);
+  });
+  it("수요일 04:00 출발은 수요일 서비스일 — 그날 밤 27:30 열차까지 기다린다", () => {
+    const r = planTransit(late, 35.0, 139.0, 35.2, 139.0, 4, "2026-09-02");
+    expect(r.ok && r.data.durationMinutes).toBe(23 * 60 + 50);
+  });
+});
 
 describe("nearbyPlatforms", () => {
   it("반경 1km 내 플랫폼을 도보 시간과 함께 반환", () => {

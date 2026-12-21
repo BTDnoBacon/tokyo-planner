@@ -17,12 +17,14 @@ export interface SharedPlan {
 }
 
 /** 콤팩트 스키마: 장소는 배열 튜플, transit은 장소 인덱스 참조 (UUID 제외) */
+interface PlaceExtras { a?: number; b?: number; c?: boolean; l?: "start" | "end" }
+
 interface Wire {
   v: 1;
   h: number; // startHour
   n?: string;
   d: {
-    p: [string, number, number, number, string?][]; // [name, lat, lng, stayMinutes, memo?]
+    p: [string, number, number, number, string?, PlaceExtras?][]; // [name, lat, lng, stayMinutes, memo?]
     t: [number, number, number, number][]; // [fromIdx, toIdx, modeIdx, minutes]
   }[];
 }
@@ -35,11 +37,9 @@ function toWire(plan: SharedPlan): Wire {
     d: plan.days.map((day) => {
       const idxOf = new Map(day.places.map((p, i) => [p.id, i]));
       return {
-        p: day.places.map((p) =>
-          p.memo
-            ? ([p.name, p.lat, p.lng, p.stayMinutes, p.memo] as [string, number, number, number, string])
-            : ([p.name, p.lat, p.lng, p.stayMinutes] as [string, number, number, number])
-        ),
+        p: day.places.map((p) => [p.name, p.lat, p.lng, p.stayMinutes, p.memo, {
+          a: p.appointmentMinutes, b: p.bufferMinutes, c: p.completed, l: p.lodgingRole,
+        }]),
         t: day.transits
           .filter((t) => idxOf.has(t.fromId) && idxOf.has(t.toId))
           .map(
@@ -57,14 +57,18 @@ function fromWire(wire: Wire): SharedPlan {
   const days: DayPlan[] = wire.d.map((day) => {
     const ids = day.p.map(() => crypto.randomUUID());
     return {
-      places: day.p.map(([name, lat, lng, stayMinutes, memo], i) => ({
+      places: day.p.map(([name, lat, lng, stayMinutes, memo, extras], i) => ({
         id: ids[i],
         name: String(name),
         lat: Number(lat),
         lng: Number(lng),
-        stayMinutes: Number(stayMinutes) || 60,
+        stayMinutes: Number.isFinite(stayMinutes) ? Math.max(0, Number(stayMinutes)) : 60,
         order: i + 1,
         ...(memo ? { memo: String(memo) } : {}),
+        ...(typeof extras?.a === "number" && Number.isInteger(extras.a) && extras.a >= 0 && extras.a < 2880 ? { appointmentMinutes: extras.a } : {}),
+        ...(typeof extras?.b === "number" && Number.isInteger(extras.b) && extras.b >= 0 && extras.b <= 60 ? { bufferMinutes: extras.b } : {}),
+        ...(extras?.c === true ? { completed: true } : {}),
+        ...(extras?.l === "start" || extras?.l === "end" ? { lodgingRole: extras.l } : {}),
       })),
       transits: day.t
         .filter(([f, t]) => ids[f] !== undefined && ids[t] !== undefined)
