@@ -50,7 +50,7 @@ export default function Sidebar() {
       <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-2.5 md:flex-col md:items-stretch md:gap-2.5 md:px-5 md:py-4">
         <div className="min-w-0">
           <h1 className="hidden text-lg font-semibold tracking-tight whitespace-nowrap md:block">
-            🗼 Tokyo Planner
+            Tokyo Planner
           </h1>
           {activeRoute ? (
             <div className="flex items-center gap-1.5 md:mt-1.5">

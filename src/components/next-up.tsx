@@ -3,13 +3,7 @@
 import { usePlaces } from "@/lib/places-context";
 import { buildSchedule } from "@/lib/schedule";
 import { formatDayTime } from "@/lib/day-tools";
-import type { TransportMode } from "@/lib/types";
-
-const MODE_LABEL: Record<TransportMode, string> = {
-  walk: "🚶 도보",
-  transit: "🚃 전철",
-  taxi: "🚕 택시",
-};
+import ModeIcon, { MODE_TEXT } from "@/components/mode-icon";
 
 /** 시트를 접어둔 상태에서도 "지금 뭘 해야 하는지"가 보이도록 하는 한 줄 요약 */
 export default function NextUp() {
@@ -60,8 +54,15 @@ export default function NextUp() {
         </p>
       </div>
       {following && (
-        <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600">
-          {transit ? `${MODE_LABEL[transit.mode]} ${transit.minutes}분` : "이동 계산 중"}
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600">
+          {transit ? (
+            <>
+              <ModeIcon mode={transit.mode} className="h-3.5 w-3.5" />
+              {MODE_TEXT[transit.mode]} {transit.minutes}분
+            </>
+          ) : (
+            "이동 계산 중"
+          )}
         </span>
       )}
     </div>
