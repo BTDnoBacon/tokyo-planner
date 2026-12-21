@@ -176,7 +176,7 @@ export default function BottomSheet({ snap, onSnapChange, peek, header, children
           "--sheet-height": `${FULL_DVH}dvh`,
         } as React.CSSProperties
       }
-      className={`absolute inset-x-0 bottom-0 z-20 flex h-[var(--sheet-height)] translate-y-[var(--sheet-offset)] flex-col overflow-hidden rounded-t-2xl border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.15)] md:static md:order-first md:h-full md:w-80 md:shrink-0 md:translate-y-0 md:rounded-none md:border-r md:border-t-0 md:pb-0 md:shadow-none ${
+      className={`absolute inset-x-0 bottom-0 z-20 flex h-[var(--sheet-height)] translate-y-[var(--sheet-offset)] flex-col overflow-hidden rounded-t-2xl border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.15)] md:static md:order-first md:h-full md:w-96 md:shrink-0 md:translate-y-0 md:rounded-none md:border-r md:border-t-0 md:pb-0 md:shadow-none ${
         dragging ? "" : "transition-transform duration-300 ease-out"
       }`}
     >

@@ -28,8 +28,8 @@ const SEED_DRAFT = {
   days: [
     {
       places: [
-        { id: "s1", name: "신주쿠 교엔", lat: 35.6852, lng: 139.71, order: 1, stayMinutes: 90 },
-        { id: "s2", name: "시부야 스카이", lat: 35.6580, lng: 139.7016, order: 2, stayMinutes: 60 },
+        { id: "s1", name: "신주쿠 교엔", lat: 35.6852, lng: 139.71, order: 1, stayMinutes: 90, memo: "입장권 미리 구매" },
+        { id: "s2", name: "시부야 스카이", lat: 35.6580, lng: 139.7016, order: 2, stayMinutes: 60, appointmentMinutes: 690 },
         { id: "s3", name: "메이지 진구", lat: 35.6764, lng: 139.6993, order: 3, stayMinutes: 60 },
       ],
       transits: [{ fromId: "s1", toId: "s2", mode: "transit", minutes: 21 }],
@@ -84,10 +84,19 @@ async function main() {
       await page.waitForTimeout(500);
       await shot("03-full");
 
-      await page.getByRole("button", { name: "타임라인", exact: true }).click();
-      await page.waitForTimeout(800);
-      await shot("04-timeline");
     }
+
+    // 일정 화면 상태별: 이동 행 펼침 → 장소 카드 펼침 → 여행 중 모드
+    const sheet = page.locator("aside");
+    await sheet.locator('li > button[aria-expanded]').first().click();
+    await page.waitForTimeout(800);
+    await shot("04-transit-open");
+    await sheet.locator('[role="button"][aria-expanded]').first().click();
+    await page.waitForTimeout(800);
+    await shot("05-place-open");
+    await page.getByRole("switch", { name: "여행 중" }).click();
+    await page.waitForTimeout(500);
+    await shot("06-travel-mode");
 
     await context.close();
   }

@@ -265,7 +265,7 @@ export default function PlaceCard({ place, block, isNext }: { place: Place; bloc
               {place.order}
             </span>
           )}
-          <span className={`min-w-0 flex-1 truncate text-sm font-medium ${emphasized ? "text-white" : fixed ? "text-blue-900" : "text-zinc-800"} ${done && travelMode ? "line-through" : ""}`}>
+          <span className={`line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-medium break-keep ${emphasized ? "text-white" : fixed ? "text-blue-900" : "text-zinc-800"} ${done && travelMode ? "line-through" : ""}`}>
             {place.name}
           </span>
           {fixed ? (

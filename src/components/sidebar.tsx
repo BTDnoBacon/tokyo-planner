@@ -8,23 +8,14 @@ function formatDate(dateStr: string) {
   const [y, m, d] = dateStr.split("-");
   return `${y}.${m}.${d}`;
 }
-import PlaceList from "@/components/place-list";
-import Timeline from "@/components/timeline";
+import Itinerary from "@/components/itinerary/itinerary";
 import DayTabs from "@/components/day-tabs";
 import ShareButton from "@/components/share-button";
 import BottomSheet, { type SheetSnap } from "@/components/bottom-sheet";
 import NextUp from "@/components/next-up";
 import RouteSheet from "@/components/route-sheet";
 
-import DayTools from "./day-tools";
-import TravelMode from "./travel-mode";
-
-type Tab = "장소" | "타임라인" | "여행 중";
-
-const TABS: Tab[] = ["장소", "타임라인", "여행 중"];
-
 export default function Sidebar() {
-  const [tab, setTab] = useState<Tab>("장소");
   // 모바일 바텀시트 스냅 (데스크톱에서는 무시됨)
   const [snap, setSnap] = useState<SheetSnap>("peek");
   const [routesOpen, setRoutesOpen] = useState(false);
@@ -35,12 +26,6 @@ export default function Sidebar() {
   function handleNewRoute() {
     setActiveRouteId(null);
     clearAll();
-  }
-
-  function handleTabClick(next: Tab) {
-    setTab(next);
-    // 모바일에서만: 접힌 상태에서 탭을 누르면 펼침 (데스크톱 클릭이 상태를 오염시키지 않게)
-    if (window.matchMedia("(max-width: 767px)").matches && snap === "peek") setSnap("half");
   }
 
   const header = (
@@ -82,23 +67,6 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* 탭 */}
-      <div className="flex border-b border-zinc-100">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => handleTabClick(t)}
-            className={`flex-1 py-3 text-sm font-medium transition-colors ${
-              tab === t
-                ? "-mb-px border-b-2 border-zinc-800 text-zinc-900"
-                : "text-zinc-400 hover:text-zinc-600"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
       {/* 일차 탭 */}
       <DayTabs />
     </>
@@ -108,17 +76,7 @@ export default function Sidebar() {
     <>
       <BottomSheet snap={snap} onSnapChange={setSnap} peek={<NextUp />} header={header}>
         <div className="px-4 py-3">
-          {tab === "장소" ? (
-            <>
-              <p className="mb-2 text-xs font-medium tracking-wider text-zinc-400 uppercase">장소 목록</p>
-              <DayTools />
-              <PlaceList />
-            </>
-          ) : tab === "여행 중" ? (
-            <TravelMode />
-          ) : (
-            <Timeline />
-          )}
+          <Itinerary />
         </div>
       </BottomSheet>
 
