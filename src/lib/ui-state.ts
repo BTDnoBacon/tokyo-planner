@@ -27,10 +27,6 @@ export const initialUiState: UiState = {
   travelMode: false,
 };
 
-export function segmentKey(fromId: string, toId: string) {
-  return `${fromId}-${toId}`;
-}
-
 export function uiReducer(s: UiState, a: UiAction): UiState {
   switch (a.type) {
     case "select":

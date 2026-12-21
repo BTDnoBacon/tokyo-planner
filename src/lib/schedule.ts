@@ -14,6 +14,14 @@ export interface ScheduleBlock {
   bufferMinutes?: number;
 }
 
+/** 아직 계산되지 않은 이동 구간에 임시로 쓰는 시간(분) */
+export const PROVISIONAL_TRANSIT_MINUTES = 15;
+
+/** 이동 구간 키 — 시각표 블록·화면 펼침 상태가 같은 형식을 쓴다 */
+export function segmentKey(fromId: string, toId: string) {
+  return `${fromId}-${toId}`;
+}
+
 /** 화면과 경로 계산이 공유하는 시각표. 자정 이후도 24시간 이상의 분을 유지한다. */
 export function buildSchedule(places: Place[], transits: Transit[], startHour: number) {
   let cursor = startHour * 60;
@@ -31,9 +39,9 @@ export function buildSchedule(places: Place[], transits: Transit[], startHour: n
     const next = places[i + 1];
     if (!next) return;
     const transit = transits.find((t) => t.fromId === place.id && t.toId === next.id);
-    const minutes = transit?.minutes ?? 15;
+    const minutes = transit?.minutes ?? PROVISIONAL_TRANSIT_MINUTES;
     blocks.push({
-      type: "transit", key: `${place.id}-${next.id}`, start: cursor, end: cursor + minutes,
+      type: "transit", key: segmentKey(place.id, next.id), start: cursor, end: cursor + minutes,
       fromId: place.id, toId: next.id,
     });
     cursor += minutes;

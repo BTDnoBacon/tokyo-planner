@@ -5,6 +5,7 @@ import type { DayPlan, Place, Transit, TransportMode, TransitStep } from "./type
 import type { TransitPath } from "./engine/geo";
 import { loadDraft, saveDraft } from "./storage";
 import { withLodging, withoutLodging } from "./day-tools";
+import { segmentKey } from "./schedule";
 
 interface PlacesContextValue {
   places: Place[];
@@ -293,7 +294,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setDirectionsResults((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (result === null) {
           const next = { ...prev };
           delete next[key];
@@ -309,7 +310,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, steps: TransitStep[] | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setTransitStepsState((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (steps === null) {
           const next = { ...prev };
           delete next[key];
@@ -329,7 +330,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     (fromId: string, toId: string, paths: TransitPath[] | null, forDay?: number) => {
       if (forDay !== undefined && forDay !== activeDayRef.current) return;
       setTransitPathsState((prev) => {
-        const key = `${fromId}-${toId}`;
+        const key = segmentKey(fromId, toId);
         if (paths === null) {
           const next = { ...prev };
           delete next[key];
