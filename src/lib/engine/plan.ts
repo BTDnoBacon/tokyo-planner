@@ -3,6 +3,7 @@
  * 서버(engine-server.ts)와 Web Worker(worker.ts)가 같은 코드를 사용한다.
  */
 import type { Timetable } from "./types";
+import { serviceDayOffset } from "./service-day";
 import { route as raptor, routeRange } from "./raptor";
 import { activeServices } from "./calendar";
 import {
@@ -70,7 +71,7 @@ function resolveDeparture(
     date = rawDepartureSecs <= now.secs ? addDays(now.date, 1) : now.date;
   }
   // 심야는 전날의 24h+, 다음 날 아침 이후는 그날의 서비스일로 정규화한다.
-  const dayOffset = Math.floor((rawDepartureSecs - 4 * 3600) / 86400);
+  const dayOffset = serviceDayOffset(rawDepartureSecs);
   date = addDays(date, dayOffset);
   const departureSecs = rawDepartureSecs - dayOffset * 86400;
   if (activeServices(tt.services, date).size === 0) return null;

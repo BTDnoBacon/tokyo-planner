@@ -52,4 +52,13 @@ describe("engineSecsToMinutes", () => {
   it("일정이 자정을 넘은 뒤(다음 날 01:00) 출발은 다음 날 분으로", () => {
     expect(engineSecsToMinutes(1500, 90000 + 600)).toBe(1510);
   });
+
+  it("이틀째 04시 이후(1700분 = +1일 04:20) 출발은 다음 날 서비스일 기준", () => {
+    // 다음 날 서비스일의 04:30(16200초)
+    expect(engineSecsToMinutes(1700, 16200)).toBe(1710);
+  });
+
+  it("남는 초는 내림 (도보가 섞인 엔진 값)", () => {
+    expect(engineSecsToMinutes(1380, 83220 + 59)).toBe(1387);
+  });
 });

@@ -114,4 +114,11 @@ describe("일정의 실제 출발 시각", () => {
     const picked = nextScheduledCalculation(scheduledSegments(places, transits, 10, date), previous);
     expect(picked?.key).not.toBe("a-b");
   });
+
+  it("성공 기록만 남고 이동 정보가 사라진 구간은 실패 기록과 달리 다시 계산한다", () => {
+    const previous = new Map<string, string>();
+    const first = nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!;
+    previous.set(first.key, first.signature);
+    expect(nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!.key).toBe("a-b");
+  });
 });

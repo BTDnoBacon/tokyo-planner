@@ -59,7 +59,7 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 | 직통운전 매핑 | 27,024쌍 (transfer_type 4) 100% |
 | 쿼리 속도 | 5~20ms (도쿄권, 멀티 소스/타겟 Pareto) |
 | 정확도 검증 | 대표 40개 구간을 [Transitous](https://transitous.org)(MOTIS)와 대조 — 34개 ±5분 이내, 13개 ±0분, 자체 결함 0건 |
-| 테스트 | vitest 133개 (TDD — RAPTOR 코어는 테스트 선작성) |
+| 테스트 | vitest 138개 (TDD — RAPTOR 코어는 테스트 선작성) |
 
 ## 아키텍처
 
@@ -126,4 +126,4 @@ router over it — on the server *and* in a Web Worker, so routing works **fully
 (PWA). Handles Japan-specific quirks: through-service (in-seat transfers across operators,
 zero-transfer), 24h+ overnight times, weekday/holiday calendars. Validated against
 Transitous (MOTIS): 34/40 benchmark queries within ±5 min, 13 exact. Queries run in
-5–20ms; 133 tests (RAPTOR core developed with TDD).
+5–20ms; 138 tests (RAPTOR core developed with TDD).
