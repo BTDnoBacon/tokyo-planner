@@ -50,3 +50,14 @@ describe("visibleSelection", () => {
     });
   });
 });
+
+describe("경계 — 장소 키·모드 끄기", () => {
+  it("현재 일차의 장소 카드 펼침은 유지된다", () => {
+    expect(visibleSelection({ ...s0, expandedKey: "a" }, ["a", "b"]).expandedKey).toBe("a");
+  });
+
+  it("여행 중 모드를 끌 때는 펼침을 건드리지 않는다", () => {
+    const s = uiReducer({ ...s0, travelMode: true, expandedKey: "a" }, { type: "setTravelMode", on: false, placeIds: ["a"] });
+    expect(s.expandedKey).toBe("a");
+  });
+});

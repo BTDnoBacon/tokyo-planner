@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSchedule, scheduledSegments, nextScheduledCalculation } from "./schedule";
+import { buildSchedule, scheduledSegments, nextScheduledCalculation, failedSignature } from "./schedule";
 import type { Place, Transit } from "./types";
 
 const places: Place[] = [
@@ -87,5 +87,31 @@ describe("일정의 실제 출발 시각", () => {
       scheduledSegments([places[1], places[0], places[2]], transits, 9, date), previous,
     )!;
     expect([next.from.id, next.to.id, next.departureMinutes]).toEqual(["b", "a", 600]);
+  });
+
+  it("계산에 실패한 구간은 같은 조건에서 다시 고르지 않고 다음 빈 구간으로 넘어간다", () => {
+    const previous = new Map<string, string>();
+    const first = nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!;
+    expect(first.key).toBe("a-b");
+    previous.set(first.key, failedSignature(first.signature));
+    const next = nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!;
+    expect(next.key).toBe("b-c");
+  });
+
+  it("실패한 구간도 출발 조건이 바뀌면 다시 계산한다", () => {
+    const previous = new Map<string, string>();
+    const first = nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!;
+    previous.set(first.key, failedSignature(first.signature));
+    expect(nextScheduledCalculation(scheduledSegments(places, [], 10, date), previous)!.key).toBe("a-b");
+  });
+
+  it("도보 구간도 기준 시각을 따라가 — 나중에 전철로 바꾼 직후 다시 계산하지 않는다", () => {
+    const previous = new Map<string, string>();
+    const walking: Transit[] = [{ ...transits[0], mode: "walk" }, transits[1]];
+    nextScheduledCalculation(scheduledSegments(places, walking, 9, date), previous);
+    nextScheduledCalculation(scheduledSegments(places, walking, 10, date), previous);
+    // 10시 기준으로 사용자가 직접 전철 경로를 고른 상태
+    const picked = nextScheduledCalculation(scheduledSegments(places, transits, 10, date), previous);
+    expect(picked?.key).not.toBe("a-b");
   });
 });

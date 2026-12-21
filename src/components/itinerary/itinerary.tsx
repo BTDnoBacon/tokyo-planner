@@ -5,17 +5,11 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
 import { buildSchedule, PROVISIONAL_TRANSIT_MINUTES } from "@/lib/schedule";
-import { formatDayTime } from "@/lib/day-tools";
+import { formatDayTime, formatDuration } from "@/lib/day-tools";
 import { useTravelDate } from "@/lib/use-travel-date";
+import { summarizeSegment } from "@/lib/segment-summary";
 import PlaceCard from "./place-card";
 import TransitRow from "./transit-row";
-
-function formatDuration(minutes: number) {
-  if (minutes < 60) return `${minutes}분`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
-}
 
 /** 장소와 이동을 시간순으로 한 목록에 보여주는 일정 화면 */
 export default function Itinerary() {
@@ -46,7 +40,7 @@ export default function Itinerary() {
   const transitMinutes = blocks.filter((b) => b.type === "transit").reduce((sum, b) => sum + b.end - b.start, 0);
   const spareMinutes = totalMinutes - stayMinutes - transitMinutes;
   const hasProvisional = blocks.some(
-    (b) => b.type === "transit" && !transits.some((t) => t.fromId === b.fromId && t.toId === b.toId)
+    (b) => b.type === "transit" && summarizeSegment(transits.find((t) => t.fromId === b.fromId && t.toId === b.toId), null).provisional
   );
 
   return (

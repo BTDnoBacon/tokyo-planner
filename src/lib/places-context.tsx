@@ -35,16 +35,14 @@ interface PlacesContextValue {
   updateTransit: (fromId: string, toId: string, mode: TransportMode, minutes: number) => void;
   /**
    * 일차 지정 구간 쓰기 — 비동기 계산 결과용. 결과가 도착한 시점의 활성 일차가 아니라
-   * 계산을 시작한 일차에 기록된다. onlyIfAbsent면 이미 항목이 있는 구간(사용자 선택 포함)을
-   * 보호하기 위해 no-op.
+   * 계산을 시작한 일차에 기록된다.
    */
   setSegmentForDay: (
     dayIndex: number,
     fromId: string,
     toId: string,
     mode: TransportMode,
-    minutes: number,
-    opts?: { onlyIfAbsent?: boolean }
+    minutes: number
   ) => void;
   /** forDay를 주면 그 일차가 여전히 활성일 때만 캐시에 기록 (늦게 도착한 결과의 오염 방지) */
   setDirectionsResult: (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => void;
@@ -264,14 +262,12 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       fromId: string,
       toId: string,
       mode: TransportMode,
-      minutes: number,
-      opts?: { onlyIfAbsent?: boolean }
+      minutes: number
     ) => {
       setPlan((prev) => {
         const day = prev.days[dayIndex];
         if (!day) return prev;
         const exists = day.transits.findIndex((t) => t.fromId === fromId && t.toId === toId);
-        if (exists >= 0 && opts?.onlyIfAbsent) return prev; // 기존 항목(사용자 선택) 보호
         // 해당 장소들이 아직 그 일차에 있는지 확인 (이동/삭제됐으면 폐기)
         if (!day.places.some((p) => p.id === fromId) || !day.places.some((p) => p.id === toId)) {
           return prev;

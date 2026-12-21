@@ -23,3 +23,16 @@ export function summarizeSegment(transit: Transit | undefined, steps: TransitSte
     lines,
   };
 }
+
+/**
+ * 구간 출발 시각(일정 기준 분)에 대응하는 엔진 서비스일 기준 초.
+ * 엔진은 04시 전 출발을 전날 서비스일의 24시+로 다룬다.
+ */
+export function engineBaseSecs(departureMinutes: number): number {
+  return departureMinutes * 60 - Math.floor((departureMinutes - 240) / 1440) * 86400;
+}
+
+/** 엔진이 돌려준 서비스일 기준 초를 일정 기준 분으로 (화면 표시용) */
+export function engineSecsToMinutes(departureMinutes: number, secs: number): number {
+  return departureMinutes + Math.floor((secs - engineBaseSecs(departureMinutes)) / 60);
+}

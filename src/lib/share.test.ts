@@ -69,3 +69,18 @@ describe("plan URL 공유 인코딩", () => {
     expect(decoded!.startHour).toBe(23);
   });
 });
+
+describe("공유 링크의 예약·휴식 값 경계", () => {
+  const one = (extra: Partial<DayPlan["places"][number]>): DayPlan[] => [{ places: [{ ...days[0].places[0], ...extra }], transits: [] }];
+  const roundTrip = async (d: DayPlan[]) => (await decodePlanFromHash(await encodePlanToHash({ days: d, startHour: 9 })))!.days[0].places[0];
+
+  it("예약은 다음 날 23:59(2879분)까지 받고 2880분부터는 버린다", async () => {
+    expect((await roundTrip(one({ appointmentMinutes: 2879 }))).appointmentMinutes).toBe(2879);
+    expect((await roundTrip(one({ appointmentMinutes: 2880 }))).appointmentMinutes).toBeUndefined();
+  });
+
+  it("방문 후 휴식은 60분까지 받고 61분부터는 버린다", async () => {
+    expect((await roundTrip(one({ bufferMinutes: 60 }))).bufferMinutes).toBe(60);
+    expect((await roundTrip(one({ bufferMinutes: 61 }))).bufferMinutes).toBeUndefined();
+  });
+});

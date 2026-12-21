@@ -50,3 +50,11 @@ export function formatDayTime(minutes: number): string {
   const days = Math.floor(minutes / 1440);
   return `${days ? `+${days}일 ` : ""}${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
+
+/** 체류·이동 시간 표기 — 45분 / 1시간 / 1시간 30분 */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes}분`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+}

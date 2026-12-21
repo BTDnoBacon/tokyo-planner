@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
 import { segmentKey } from "@/lib/schedule";
-import { summarizeSegment } from "@/lib/segment-summary";
+import { engineBaseSecs, engineSecsToMinutes, summarizeSegment } from "@/lib/segment-summary";
 import { formatDayTime } from "@/lib/day-tools";
 import { computeSegment, computeSegmentOptions, computeSegmentDepartures, type TransitResult } from "@/lib/segment-calc";
 import type { TransportMode, TransitStep } from "@/lib/types";
@@ -101,8 +101,7 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
   }, [places, departureMinutes, travelDate, activeDayIndex, planGeneration]);
 
   const departureHour = departureMinutes / 60;
-  // 엔진의 서비스일 기준 초 ↔ 타임라인 분 변환 기준 (심야 0~4시는 전날 24h+로 표현)
-  const engineBaseSecs = departureMinutes * 60 - Math.floor((departureMinutes - 240) / 1440) * 86400;
+  const at = (secs: number) => formatDayTime(engineSecsToMinutes(departureMinutes, secs));
 
   function fail(error: string) {
     setAutoError(error);
@@ -293,7 +292,7 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
             <ResultList
               items={options}
               onPick={(opt) => applyResult(opt, opt.durationMinutes)}
-              label={(opt) => `${formatDayTime(Math.floor(opt.endSecs / 60))} 도착 · ${opt.durationMinutes}분`}
+              label={(opt) => `${at(opt.endSecs)} 도착 · ${opt.durationMinutes}분`}
             />
           )}
 
@@ -303,8 +302,8 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
               <ResultList
                 items={departures}
                 // 구간 시작부터 그 열차 출발까지의 대기를 포함한 시간으로 반영
-                onPick={(opt) => applyResult(opt, Math.max(1, Math.ceil((opt.endSecs - engineBaseSecs) / 60)))}
-                label={(opt) => `${formatDayTime(Math.floor(opt.startSecs / 60))} 출발 → ${formatDayTime(Math.floor(opt.endSecs / 60))} 도착`}
+                onPick={(opt) => applyResult(opt, Math.max(1, Math.ceil((opt.endSecs - engineBaseSecs(departureMinutes)) / 60)))}
+                label={(opt) => `${at(opt.startSecs)} 출발 → ${at(opt.endSecs)} 도착`}
               />
             </div>
           )}

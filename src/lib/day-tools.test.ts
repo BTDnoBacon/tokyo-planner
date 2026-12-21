@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { suggestOrder, withLodging, withoutLodging, formatDayTime } from "./day-tools";
+import { suggestOrder, withLodging, withoutLodging, formatDayTime, formatDuration } from "./day-tools";
 import { buildSchedule, scheduledSegments } from "./schedule";
 import type { Place, DayPlan } from "./types";
 
@@ -64,5 +64,22 @@ describe("방문 순서 제안", () => {
   it("31곳 이상은 무거운 탐색을 실행하지 않는다", () => {
     const input = Array.from({ length: 31 }, (_, i) => place(String(i), 139 + (i % 3) / 10));
     expect(suggestOrder(input).places).toEqual(input);
+  });
+});
+
+describe("formatDuration", () => {
+  it("1시간 미만은 분, 정각은 시간만, 나머지는 시간+분", () => {
+    expect(formatDuration(45)).toBe("45분");
+    expect(formatDuration(60)).toBe("1시간");
+    expect(formatDuration(90)).toBe("1시간 30분");
+  });
+});
+
+describe("suggestOrder 개선 기준", () => {
+  it("1m 미만으로만 줄어드는 순서는 바꾸지 않는다 (좌표 오차 수준의 흔들림 방지)", () => {
+    const at = (id: string, dLng: number): Place => ({ id, name: id, lat: 35, lng: 139 + dLng, stayMinutes: 30, order: 1 });
+    // 경도 1e-6도 ≈ 0.09m — 가운데 둘을 바꾸면 약 0.2m 줄어든다
+    const places = [at("s", 0), at("x", 2e-6), at("y", 1e-6), at("e", 3e-6)];
+    expect(suggestOrder(places).places.map((p) => p.id)).toEqual(["s", "x", "y", "e"]);
   });
 });

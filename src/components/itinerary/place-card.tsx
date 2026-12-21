@@ -8,17 +8,10 @@ import type { Place } from "@/lib/types";
 import type { ScheduleBlock } from "@/lib/schedule";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
-import { formatDayTime } from "@/lib/day-tools";
+import { formatDayTime, formatDuration } from "@/lib/day-tools";
 
 const STAY_OPTIONS = [30, 60, 90, 120, 180, 240] as const;
 const BUFFER_OPTIONS = [0, 5, 10, 15, 20, 30, 60] as const;
-
-function formatDuration(minutes: number) {
-  if (minutes < 60) return `${minutes}분`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
-}
 
 function NameField({ id, name }: { id: string; name: string }) {
   const { renamePlace } = usePlaces();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeSegment } from "./segment-summary";
+import { engineSecsToMinutes, summarizeSegment } from "./segment-summary";
 import { PROVISIONAL_TRANSIT_MINUTES } from "./schedule";
 import type { TransitStep } from "./types";
 
@@ -31,5 +31,25 @@ describe("summarizeSegment", () => {
       train("긴자선", 6),
     ]);
     expect(s.lines).toEqual(["긴자선"]);
+  });
+});
+
+describe("engineSecsToMinutes", () => {
+  it("자정 출발 — 엔진의 전날 24시+ 값을 일정의 같은 날 시각으로", () => {
+    // 0:00 출발이면 엔진은 전날 서비스일 24:01(86460초)로 돌려준다
+    expect(engineSecsToMinutes(0, 86460)).toBe(1);
+  });
+
+  it("03:59 출발은 전날 서비스일, 04:00 출발은 당일 서비스일 기준", () => {
+    expect(engineSecsToMinutes(239, 86400 + 239 * 60 + 300)).toBe(244);
+    expect(engineSecsToMinutes(240, 240 * 60 + 300)).toBe(245);
+  });
+
+  it("저녁 출발은 그대로", () => {
+    expect(engineSecsToMinutes(1380, 83220)).toBe(1387);
+  });
+
+  it("일정이 자정을 넘은 뒤(다음 날 01:00) 출발은 다음 날 분으로", () => {
+    expect(engineSecsToMinutes(1500, 90000 + 600)).toBe(1510);
   });
 });

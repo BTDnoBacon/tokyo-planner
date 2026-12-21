@@ -75,6 +75,11 @@ export function scheduledSegments(
     });
 }
 
+/** 계산에 실패한 구간의 기록 — 같은 출발 조건에서는 다시 고르지 않고 다음 구간으로 넘어간다 */
+export function failedSignature(signature: string) {
+  return `fail:${signature}`;
+}
+
 /** 복원된 값과 수동 입력은 유지하되, 출발 조건이 달라진 전철만 앞에서부터 갱신한다. */
 export function nextScheduledCalculation(
   segments: ScheduledSegment[], previous: Map<string, string>,
@@ -85,7 +90,7 @@ export function nextScheduledCalculation(
       previous.set(segment.key, segment.signature);
     }
   }
-  return segments.find((segment) => !segment.transit || (
-    segment.transit.mode === "transit" && previous.get(segment.key) !== segment.signature
-  ));
+  return segments.find((segment) => !segment.transit
+    ? previous.get(segment.key) !== failedSignature(segment.signature)
+    : segment.transit.mode === "transit" && previous.get(segment.key) !== segment.signature);
 }
