@@ -17,6 +17,16 @@ export interface ScheduleBlock {
 /** 아직 계산되지 않은 이동 구간에 임시로 쓰는 시간(분) */
 export const PROVISIONAL_TRANSIT_MINUTES = 15;
 
+/** 아직 계산되지 않은 구간 — 일정은 임시 시간으로 잡는다 */
+export function isProvisional(transit: Transit | undefined): boolean {
+  return !transit;
+}
+
+/** 일정에 잡는 구간 시간 — 계산 전이면 임시 시간 */
+export function segmentMinutes(transit: Transit | undefined): number {
+  return isProvisional(transit) ? PROVISIONAL_TRANSIT_MINUTES : transit!.minutes;
+}
+
 /** 이동 구간 키 — 시각표 블록·화면 펼침 상태가 같은 형식을 쓴다 */
 export function segmentKey(fromId: string, toId: string) {
   return `${fromId}-${toId}`;
@@ -39,7 +49,7 @@ export function buildSchedule(places: Place[], transits: Transit[], startHour: n
     const next = places[i + 1];
     if (!next) return;
     const transit = transits.find((t) => t.fromId === place.id && t.toId === next.id);
-    const minutes = transit?.minutes ?? PROVISIONAL_TRANSIT_MINUTES;
+    const minutes = segmentMinutes(transit);
     blocks.push({
       type: "transit", key: segmentKey(place.id, next.id), start: cursor, end: cursor + minutes,
       fromId: place.id, toId: next.id,

@@ -1,36 +1,70 @@
 import { describe, expect, it } from "vitest";
-import { engineSecsToMinutes, summarizeSegment } from "./segment-summary";
+import { engineSecsToMinutes, transitGuide } from "./segment-summary";
 import { PROVISIONAL_TRANSIT_MINUTES } from "./schedule";
-import type { TransitStep } from "./types";
+import type { Transit, TransitStep } from "./types";
 
 const walk = (minutes: number): TransitStep => ({ type: "walk", lineName: "도보", minutes });
-const train = (lineName: string, minutes: number): TransitStep => ({ type: "train", lineName, minutes });
 
-describe("summarizeSegment", () => {
-  it("계산 전 구간은 임시 시간 — 일정 계산과 같은 값", () => {
-    expect(summarizeSegment(undefined, null)).toEqual({
-      mode: "walk",
-      minutes: PROVISIONAL_TRANSIT_MINUTES,
-      provisional: true,
-      lines: [],
-    });
+const SIG = "sig-10:30";
+const timedTrain = (lineName: string, minutes: number, departSecs: number, extra: Partial<TransitStep> = {}): TransitStep =>
+  ({ type: "train", lineName, minutes, departSecs, arriveSecs: departSecs + minutes * 60, ...extra });
+const transitOf = (steps: TransitStep[] | undefined, minutes = 30, stepsSignature: string | undefined = SIG): Transit =>
+  ({ fromId: "a", toId: "b", mode: "transit", minutes, steps, stepsSignature });
+
+describe("transitGuide", () => {
+  it("계산 전 구간은 임시 한 줄 — 일정 계산과 같은 임시 시간", () => {
+    expect(transitGuide(undefined, 630, SIG)).toEqual([
+      { kind: "mode", mode: "transit", minutes: PROVISIONAL_TRANSIT_MINUTES, provisional: true },
+    ]);
     expect(PROVISIONAL_TRANSIT_MINUTES).toBe(15);
   });
 
-  it("전철 구간은 탄 노선을 순서대로", () => {
-    const s = summarizeSegment(
-      { fromId: "a", toId: "b", mode: "transit", minutes: 41 },
-      [walk(8), train("JR 주오·소부 완행선", 15), walk(3), train("쓰쿠바 익스프레스", 6)]
-    );
-    expect(s).toEqual({ mode: "transit", minutes: 41, provisional: false, lines: ["JR 주오·소부 완행선", "쓰쿠바 익스프레스"] });
+  it("도보·택시 구간은 모드 이름 한 줄", () => {
+    expect(transitGuide({ fromId: "a", toId: "b", mode: "walk", minutes: 12 }, 630, SIG))
+      .toEqual([{ kind: "mode", mode: "walk", minutes: 12, provisional: false }]);
+    expect(transitGuide({ fromId: "a", toId: "b", mode: "taxi", minutes: 9 }, 630, SIG))
+      .toEqual([{ kind: "mode", mode: "taxi", minutes: 9, provisional: false }]);
   });
 
-  it("같은 노선이 연달아 나오면 한 번만", () => {
-    const s = summarizeSegment({ fromId: "a", toId: "b", mode: "transit", minutes: 20 }, [
-      train("긴자선", 5),
-      train("긴자선", 6),
+  it("단계가 없는 전철 구간도 모드 이름을 쓴 한 줄 (분만 보이는 줄 금지)", () => {
+    expect(transitGuide(transitOf(undefined, 21), 630, SIG))
+      .toEqual([{ kind: "mode", mode: "transit", minutes: 21, provisional: false }]);
+  });
+
+  it("한 번 타는 경로 — 승차 한 줄에 앞뒤 도보를 붙이고 출발 시각을 보인다", () => {
+    const rows = transitGuide(transitOf([
+      walk(6), timedTrain("JR 야마노테선", 7, 10 * 3600 + 36 * 60, { fromStation: "신주쿠", toStation: "시부야", color: "#80C241" }), walk(8),
+    ]), 630, SIG);
+    expect(rows).toEqual([{
+      kind: "ride", line: "JR 야마노테선", color: "#80C241", from: "신주쿠", to: "시부야",
+      minutes: 7, departMinutes: 636, walkBefore: 6, walkAfter: 8,
+    }]);
+  });
+
+  it("두 번 갈아타면 승차 줄 셋, 환승 도보는 다음 승차 줄 앞에", () => {
+    const rows = transitGuide(transitOf([
+      timedTrain("긴자선", 5, 37800), walk(3), timedTrain("한조몬선", 6, 38400), timedTrain("덴엔토시선", 9, 38900),
+    ]), 630, SIG);
+    expect(rows.map((r) => r.kind === "ride" && [r.line, r.walkBefore, r.walkAfter])).toEqual([
+      ["긴자선", undefined, undefined], ["한조몬선", 3, undefined], ["덴엔토시선", undefined, undefined],
     ]);
-    expect(s.lines).toEqual(["긴자선"]);
+  });
+
+  it("지금 일정과 다른 조건으로 계산된 단계는 시각 없이 역·노선만", () => {
+    const rows = transitGuide(transitOf([timedTrain("긴자선", 5, 37800)], 30, "sig-old"), 630, SIG);
+    expect(rows[0]).toMatchObject({ kind: "ride", line: "긴자선" });
+    expect(rows[0].kind === "ride" && rows[0].departMinutes).toBeUndefined();
+  });
+
+  it("서명이 없는(수동 입력 뒤) 단계도 시각을 숨긴다", () => {
+    const manual: Transit = { fromId: "a", toId: "b", mode: "transit", minutes: 30, steps: [timedTrain("긴자선", 5, 37800)] };
+    const rows = transitGuide(manual, 630, SIG);
+    expect(rows[0].kind === "ride" && rows[0].departMinutes).toBeUndefined();
+  });
+
+  it("01:00 출발 구간의 열차 시각은 엔진의 전날 25시대를 같은 날 01시대로", () => {
+    const rows = transitGuide(transitOf([timedTrain("긴자선", 5, 25 * 3600 + 10 * 60)]), 60, SIG);
+    expect(rows[0].kind === "ride" && rows[0].departMinutes).toBe(70);
   });
 });
 

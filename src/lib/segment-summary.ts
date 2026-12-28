@@ -1,28 +1,55 @@
-import { PROVISIONAL_TRANSIT_MINUTES } from "./schedule";
+import { isProvisional, segmentMinutes } from "./schedule";
 import { serviceDayOffset } from "./engine/service-day";
-import type { Transit, TransitStep, TransportMode } from "./types";
+import type { Transit, TransportMode } from "./types";
 
-export interface SegmentSummary {
-  mode: TransportMode;
-  minutes: number;
-  /** 아직 계산 전이라 임시 시간을 쓰는 구간 */
-  provisional: boolean;
-  /** 탄 노선 표시명 (엔진이 정한 lineName 그대로, 연속 중복 제거) */
-  lines: string[];
-}
+/** 접힌 이동 줄 하나 — 승차 구간마다 한 줄, 그 밖의 이동은 모드 이름 한 줄 */
+export type GuideRow =
+  | {
+      kind: "ride";
+      line: string;
+      color?: string;
+      from?: string;
+      to?: string;
+      minutes: number;
+      /** 열차 출발 시각(일정 기준 분). 지금 일정 조건으로 계산된 단계일 때만 */
+      departMinutes?: number;
+      /** 이 승차 앞의 도보(분) — 접근 도보 또는 환승 도보 */
+      walkBefore?: number;
+      /** 마지막 승차 뒤 도보(분) */
+      walkAfter?: number;
+    }
+  | { kind: "mode"; mode: TransportMode; minutes: number; provisional: boolean };
 
-/** 접힌 이동 행 한 줄에 필요한 값 */
-export function summarizeSegment(transit: Transit | undefined, steps: TransitStep[] | null): SegmentSummary {
-  const lines: string[] = [];
-  for (const step of steps ?? []) {
-    if (step.type === "train" && lines[lines.length - 1] !== step.lineName) lines.push(step.lineName);
+/**
+ * 이동 구간을 환승 안내 줄로. 시각은 엔진이 준 단계 시각만 쓰고,
+ * 단계를 만든 출발 조건(stepsSignature)이 지금 조건과 다르면 숨긴다.
+ */
+export function transitGuide(transit: Transit | undefined, departureMinutes: number, currentSignature: string): GuideRow[] {
+  if (isProvisional(transit)) {
+    return [{ kind: "mode", mode: "transit", minutes: segmentMinutes(transit), provisional: true }];
   }
-  return {
-    mode: transit?.mode ?? "walk",
-    minutes: transit?.minutes ?? PROVISIONAL_TRANSIT_MINUTES,
-    provisional: !transit,
-    lines,
-  };
+  const t = transit!;
+  const rides: GuideRow[] = [];
+  if (t.mode === "transit") {
+    const timed = t.stepsSignature !== undefined && t.stepsSignature === currentSignature;
+    let walk = 0;
+    for (const step of t.steps ?? []) {
+      if (step.type === "walk") {
+        walk += step.minutes;
+        continue;
+      }
+      rides.push({
+        kind: "ride", line: step.lineName, color: step.color, from: step.fromStation, to: step.toStation,
+        minutes: step.minutes,
+        departMinutes: timed && step.departSecs !== undefined ? engineSecsToMinutes(departureMinutes, step.departSecs) : undefined,
+        walkBefore: walk > 0 ? walk : undefined,
+      });
+      walk = 0;
+    }
+    const last = rides[rides.length - 1];
+    if (last?.kind === "ride" && walk > 0) last.walkAfter = walk;
+  }
+  return rides.length > 0 ? rides : [{ kind: "mode", mode: t.mode, minutes: t.minutes, provisional: false }];
 }
 
 /**
