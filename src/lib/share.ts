@@ -19,11 +19,13 @@ export interface SharedPlan {
 /** 콤팩트 스키마: 장소는 배열 튜플, transit은 장소 인덱스 참조 (UUID 제외) */
 interface PlaceExtras { a?: number; b?: number; c?: boolean; l?: "start" | "end" }
 
+/** v2: 일차 이름(d[].n) 추가. 디코딩은 v1도 받는다. 경로 단계(steps)는 링크 길이 때문에 넣지 않는다 */
 interface Wire {
-  v: 1;
+  v: 1 | 2;
   h: number; // startHour
   n?: string;
   d: {
+    n?: string;
     p: [string, number, number, number, string?, PlaceExtras?][]; // [name, lat, lng, stayMinutes, memo?]
     t: [number, number, number, number][]; // [fromIdx, toIdx, modeIdx, minutes]
   }[];
@@ -31,12 +33,13 @@ interface Wire {
 
 function toWire(plan: SharedPlan): Wire {
   return {
-    v: 1,
+    v: 2,
     h: plan.startHour,
     ...(plan.name ? { n: plan.name } : {}),
     d: plan.days.map((day) => {
       const idxOf = new Map(day.places.map((p, i) => [p.id, i]));
       return {
+        ...(day.name ? { n: day.name } : {}),
         p: day.places.map((p) => [p.name, p.lat, p.lng, p.stayMinutes, p.memo, {
           a: p.appointmentMinutes, b: p.bufferMinutes, c: p.completed, l: p.lodgingRole,
         }]),
@@ -57,6 +60,7 @@ function fromWire(wire: Wire): SharedPlan {
   const days: DayPlan[] = wire.d.map((day) => {
     const ids = day.p.map(() => crypto.randomUUID());
     return {
+      ...(typeof day.n === "string" && day.n.trim() ? { name: day.n.trim() } : {}),
       places: day.p.map(([name, lat, lng, stayMinutes, memo, extras], i) => ({
         id: ids[i],
         name: String(name),
@@ -126,7 +130,7 @@ export async function decodePlanFromHash(hash: string): Promise<SharedPlan | nul
     const payload = hash.slice(HASH_PREFIX.length);
     const json = await pipe(base64UrlToBytes(payload), new DecompressionStream("deflate-raw"));
     const wire = JSON.parse(new TextDecoder().decode(json)) as Wire;
-    if (wire.v !== 1 || !Array.isArray(wire.d)) return null;
+    if ((wire.v !== 1 && wire.v !== 2) || !Array.isArray(wire.d)) return null;
     return fromWire(wire);
   } catch {
     return null;

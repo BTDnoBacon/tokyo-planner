@@ -39,6 +39,8 @@ export interface TransitStep {
 }
 
 export interface DayPlan {
+  /** 일차 이름 (예: 아사쿠사·우에노). 없으면 Day N만 보인다 */
+  name?: string;
   places: Place[];
   transits: Transit[];
 }

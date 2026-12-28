@@ -83,4 +83,29 @@ describe("공유 링크의 예약·휴식 값 경계", () => {
     expect((await roundTrip(one({ bufferMinutes: 60 }))).bufferMinutes).toBe(60);
     expect((await roundTrip(one({ bufferMinutes: 61 }))).bufferMinutes).toBeUndefined();
   });
+
+  it("일차 이름을 공유하고, 경로 단계는 링크에 넣지 않는다", async () => {
+    const named: DayPlan[] = [
+      { ...days[0], name: "아사쿠사", transits: [{ ...days[0].transits[0], steps: [{ type: "train", lineName: "긴자선", minutes: 20 }], stepsSignature: "s" }] },
+      days[1],
+    ];
+    const decoded = await decodePlanFromHash(await encodePlanToHash({ days: named, startHour: 9 }));
+    expect(decoded!.days.map((d) => d.name)).toEqual(["아사쿠사", undefined]);
+    expect(decoded!.days[0].transits[0].steps).toBeUndefined();
+    expect(decoded!.days[0].transits[0].stepsSignature).toBeUndefined();
+  });
+
+  it("예전(v1) 링크도 이름 없이 열린다", async () => {
+    const v1 = { v: 1, h: 9, d: [{ p: [["센소지", 35.7148, 139.7967, 90]], t: [] }] };
+    const bytes = new TextEncoder().encode(JSON.stringify(v1));
+    const deflated = new Uint8Array(await new Response(
+      new Response(bytes).body!.pipeThrough(new CompressionStream("deflate-raw"))
+    ).arrayBuffer());
+    let bin = "";
+    deflated.forEach((b) => (bin += String.fromCharCode(b)));
+    const hash = "#plan=" + btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+    const decoded = await decodePlanFromHash(hash);
+    expect(decoded!.days[0].places[0].name).toBe("센소지");
+    expect(decoded!.days[0].name).toBeUndefined();
+  });
 });

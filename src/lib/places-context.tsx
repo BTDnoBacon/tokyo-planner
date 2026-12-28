@@ -6,6 +6,7 @@ import type { TransitPath } from "./engine/geo";
 import { loadDraft, saveDraft } from "./storage";
 import { withLodging, withoutLodging } from "./day-tools";
 import { segmentKey } from "./schedule";
+import { movePlace, renameDay, reorderDays } from "./day-ops";
 
 interface PlacesContextValue {
   places: Place[];
@@ -47,7 +48,10 @@ interface PlacesContextValue {
   /** forDay를 주면 그 일차가 여전히 활성일 때만 캐시에 기록 (늦게 도착한 결과의 오염 방지) */
   setDirectionsResult: (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => void;
   setTransitPaths: (fromId: string, toId: string, paths: TransitPath[] | null, forDay?: number) => void;
-  movePlaceToDay: (placeId: string, targetDayIndex: number) => void;
+  /** 어느 일차의 장소든 targetDayIndex의 toIndex 자리로 (생략하면 끝, 숙소 앞) */
+  movePlaceToDay: (placeId: string, targetDayIndex: number, toIndex?: number) => void;
+  reorderDays: (from: number, to: number) => void;
+  renameDay: (index: number, name: string) => void;
   addDay: () => void;
   removeDay: (index: number) => void;
   setActiveDay: (index: number) => void;
@@ -331,49 +335,22 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const movePlaceToDay = useCallback((placeId: string, targetDayIndex: number) => {
-    // 렌더 상태 선가드 — no-op 케이스(동일 일차/범위 밖/장소 없음)에는 캐시도 건드리지 않음
-    if (
-      targetDayIndex === activeDayIndex ||
-      targetDayIndex < 0 ||
-      targetDayIndex >= days.length ||
-      !places.some((p) => p.id === placeId)
-    ) return;
-    // 원 일차 제거 + 대상 일차 append를 단일 함수형 업데이트로 원자 처리
+  const movePlaceToDay = useCallback((placeId: string, targetDayIndex: number, toIndex = Number.MAX_SAFE_INTEGER) => {
     setPlan((prev) => {
-      const from = prev.activeDayIndex;
-      if (targetDayIndex === from || targetDayIndex < 0 || targetDayIndex >= prev.days.length) {
-        return prev;
-      }
-      const sourceDay = prev.days[from];
-      const moved = sourceDay?.places.find((p) => p.id === placeId);
-      if (!moved) return prev;
-      return {
-        ...prev,
-        days: prev.days.map((day, i) => {
-          if (i === from) {
-            // removePlace와 동일한 정리: 관련 transit 제거 + order 재부여
-            return {
-              places: day.places
-                .filter((p) => p.id !== placeId)
-                .map((p, idx) => ({ ...p, order: idx + 1 })),
-              transits: day.transits.filter((t) => t.fromId !== placeId && t.toId !== placeId),
-            };
-          }
-          if (i === targetDayIndex) {
-            // 대상 일차 끝에 append (memo/stayMinutes 유지, order 재부여)
-            return {
-              ...day,
-              places: [...day.places.filter((p) => p.lodgingRole !== "end"), moved, ...day.places.filter((p) => p.lodgingRole === "end")].map((p, idx) => ({ ...p, order: idx + 1 })),
-            };
-          }
-          return day;
-        }),
-      };
+      const days = movePlace(prev.days, placeId, targetDayIndex, toIndex);
+      return days === prev.days ? prev : { ...prev, days };
     });
-    // removePlace와 동일한 캐시 정리 — 이동한 장소와 연결된 경로/steps 제거
+    // removePlace와 동일한 캐시 정리 — 이동한 장소와 연결된 경로 제거
     clearCachesFor(placeId);
-  }, [days.length, activeDayIndex, places, clearCachesFor]);
+  }, [clearCachesFor]);
+
+  const reorderDaysAction = useCallback((from: number, to: number) => {
+    setPlan((prev) => ({ ...prev, ...reorderDays(prev.days, prev.activeDayIndex, from, to) }));
+  }, []);
+
+  const renameDayAction = useCallback((index: number, name: string) => {
+    setPlan((prev) => ({ ...prev, days: renameDay(prev.days, index, name) }));
+  }, []);
 
   const addDay = useCallback(() => {
     setPlan((prev) => ({
@@ -443,7 +420,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
         addPlace, removePlace, reorderPlaces, updateStayMinutes, renamePlace, updateMemo,
         updatePlaceOptions, setLodging, clearLodging, applyOrder,
         updateTransit, setSegmentForDay, setDirectionsResult, setTransitPaths,
-        movePlaceToDay, addDay, removeDay, setActiveDay, loadFromDays, clearAll,
+        movePlaceToDay, reorderDays: reorderDaysAction, renameDay: renameDayAction, addDay, removeDay, setActiveDay, loadFromDays, clearAll,
       }}
     >
       {children}
