@@ -183,6 +183,16 @@ describe("journeyToResult", () => {
     expect(result.endSecs).toBe(h(9, 20));
   });
 
+  it("환승 도보 단계도 엔진 시각을 담는다", () => {
+    const ride = journeys[0].legs[0];
+    const r = journeyToResult(tt, {
+      ...journeys[0],
+      legs: [ride, { kind: "walk", fromStop: 2, toStop: 1, departureSecs: h(9, 20), arrivalSecs: h(9, 26) }],
+    }, 0, 0);
+    const walk = r.steps.find((s) => s.type === "walk")!;
+    expect([walk.departSecs, walk.arriveSecs]).toEqual([h(9, 20), h(9, 26)]);
+  });
+
   it("60초 이하의 도보는 step 생략", () => {
     const r = journeyToResult(tt, journeys[0], 30, 0);
     expect(r.steps.every((s) => s.type === "train")).toBe(true);

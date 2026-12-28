@@ -6,7 +6,7 @@ import type { TransitPath } from "./engine/geo";
 import { loadDraft, saveDraft } from "./storage";
 import { withLodging, withoutLodging } from "./day-tools";
 import { segmentKey } from "./schedule";
-import { movePlace, renameDay, reorderDays } from "./day-ops";
+import { movePlace, removePlaceFromDay, renameDay, reorderDays } from "./day-ops";
 
 interface PlacesContextValue {
   places: Place[];
@@ -176,12 +176,7 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const removePlace = useCallback((id: string) => {
-    updateActiveDay((day) => ({
-      places: day.places
-        .filter((p) => p.id !== id)
-        .map((p, i) => ({ ...p, order: i + 1 })),
-      transits: day.transits.filter((t) => t.fromId !== id && t.toId !== id),
-    }));
+    updateActiveDay((day) => removePlaceFromDay(day, id));
     clearCachesFor(id);
   }, [updateActiveDay, clearCachesFor]);
 

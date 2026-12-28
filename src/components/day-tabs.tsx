@@ -41,9 +41,8 @@ export default function DayTabs({ onMenuOpen }: { onMenuOpen?: () => void }) {
               }`}
             >
               <span className="font-medium whitespace-nowrap">Day {i + 1}</span>
-              {day.name && <span className="max-w-20 truncate">{day.name}</span>}
               {day.places.length > 0 && (
-                <span className={`text-[10px] ${isActive ? "text-zinc-400" : "text-zinc-400"}`}>{day.places.length}</span>
+                <span className="text-[10px] text-zinc-400">{day.places.length}</span>
               )}
             </button>
           );

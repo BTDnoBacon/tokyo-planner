@@ -2,6 +2,15 @@ import type { DayPlan, Place } from "./types";
 
 const renumber = (places: Place[]) => places.map((p, i) => ({ ...p, order: i + 1 }));
 
+/** 일차에서 장소를 지운다 — 연결 구간도 지우고 순서를 다시 매긴다. 일차 이름 등 나머지는 그대로 */
+export function removePlaceFromDay(day: DayPlan, placeId: string): DayPlan {
+  return {
+    ...day,
+    places: renumber(day.places.filter((p) => p.id !== placeId)),
+    transits: day.transits.filter((t) => t.fromId !== placeId && t.toId !== placeId),
+  };
+}
+
 /**
  * 장소를 toDay의 toIndex 자리로 옮긴다. 위치는 시작 숙소 뒤·끝 숙소 앞으로 맞춘다.
  * 다른 일차로 가면 원래 일차의 연결 구간을 지우고, 같은 일차 안에서는 순서만 바꾼다(재정렬과 같음).
@@ -15,11 +24,9 @@ export function movePlace(days: DayPlan[], placeId: string, toDay: number, toInd
 
   return days.map((day, i) => {
     if (i !== fromDay && i !== toDay) return day;
+    if (i !== toDay) return removePlaceFromDay(day, placeId);
     const rest = day.places.filter((p) => p.id !== placeId);
-    const transits = i === fromDay && i !== toDay
-      ? day.transits.filter((t) => t.fromId !== placeId && t.toId !== placeId)
-      : day.transits;
-    if (i !== toDay) return { ...day, places: renumber(rest), transits };
+    const transits = day.transits;
     const min = rest.filter((p) => p.lodgingRole === "start").length;
     const max = rest.length - rest.filter((p) => p.lodgingRole === "end").length;
     const at = Math.min(max, Math.max(min, toIndex));

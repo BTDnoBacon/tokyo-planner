@@ -7,7 +7,6 @@ import { suggestOrder } from "@/lib/day-tools";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-/** 일차 설정 — 출발 시각, 숙소 왕복, 방문 순서 제안, 일차 삭제 */
 /** 일차 삭제 — 장소가 있으면 확인을 받는다. 일차 메뉴와 전체 보기가 함께 쓴다. 지웠으면 true */
 export function useConfirmRemoveDay() {
   const { days, removeDay } = usePlaces();
@@ -19,7 +18,10 @@ export function useConfirmRemoveDay() {
   };
 }
 
-/** onOpen: 메뉴를 열 때 — 모바일 시트를 끝까지 올려 메뉴가 잘리지 않게 한다 */
+/**
+ * 일차 설정 — 출발 시각, 숙소 왕복, 방문 순서 제안, 일차 삭제.
+ * onOpen: 메뉴를 열 때 — 모바일 시트를 끝까지 올려 메뉴가 잘리지 않게 한다
+ */
 export default function DayMenu({ onOpen }: { onOpen?: () => void }) {
   const { places, days, activeDayIndex, startHour, setStartHour, setLodging, clearLodging, applyOrder } = usePlaces();
   const [open, setOpen] = useState(false);

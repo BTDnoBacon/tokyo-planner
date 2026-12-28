@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { movePlace, renameDay, reorderDays } from "./day-ops";
+import { movePlace, removePlaceFromDay, renameDay, reorderDays } from "./day-ops";
 import type { DayPlan, Place } from "./types";
 
 const place = (id: string, order: number, extra: Partial<Place> = {}): Place =>
@@ -18,6 +18,15 @@ const days = (): DayPlan[] => [
 
 const ids = (day: DayPlan) => day.places.map((p) => `${p.id}${p.order}`).join(" ");
 
+describe("removePlaceFromDay", () => {
+  it("장소와 연결 구간을 지우고 순서를 다시 매기되 일차 이름은 남긴다", () => {
+    const day = removePlaceFromDay({ ...days()[0], name: "신주쿠" }, "b");
+    expect(ids(day)).toBe("a1 c2");
+    expect(day.transits).toEqual([]);
+    expect(day.name).toBe("신주쿠");
+  });
+});
+
 describe("movePlace", () => {
   it("다른 일차의 지정 위치로 옮기고 원래 일차의 연결 구간을 지운다", () => {
     const next = movePlace(days(), "b", 1, 1);
@@ -25,6 +34,11 @@ describe("movePlace", () => {
     expect(next[0].transits).toEqual([]);
     expect(ids(next[1])).toBe("x1 b2 y3");
     expect(next[1].transits).toEqual([{ fromId: "x", toId: "y", mode: "walk", minutes: 7 }]);
+  });
+
+  it("옮겨도 양쪽 일차 이름은 남는다", () => {
+    const named = days().map((d, i) => ({ ...d, name: `이름${i}` }));
+    expect(movePlace(named, "b", 1, 0).map((d) => d.name)).toEqual(["이름0", "이름1"]);
   });
 
   it("같은 일차 안에서는 순서만 바꾸고 구간 기록은 남긴다", () => {

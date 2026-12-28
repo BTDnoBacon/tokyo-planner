@@ -108,4 +108,11 @@ describe("공유 링크의 예약·휴식 값 경계", () => {
     expect(decoded!.days[0].places[0].name).toBe("센소지");
     expect(decoded!.days[0].name).toBeUndefined();
   });
+
+  it("링크로 받은 일차 이름은 앞뒤 공백을 지우고, 공백뿐이면 이름 없음", async () => {
+    const decoded = await decodePlanFromHash(await encodePlanToHash({
+      days: [{ ...days[0], name: "  아사쿠사 " }, { ...days[1], name: "   " }], startHour: 9,
+    }));
+    expect(decoded!.days.map((d) => d.name)).toEqual(["아사쿠사", undefined]);
+  });
 });
