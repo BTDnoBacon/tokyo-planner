@@ -11,8 +11,11 @@ function Walk({ minutes }: { minutes: number }) {
   );
 }
 
-/** 이동 구간을 환승 안내처럼 — 승차마다 출발 시각·노선 색·탈 역 → 내릴 역. 읽기 전용(여행기 화면에서도 쓴다) */
-export default function TransitGuide({ rows }: { rows: GuideRow[] }) {
+/**
+ * 이동 구간을 환승 안내처럼 — 승차마다 출발 시각·노선 색·탈 역 → 내릴 역. 읽기 전용(여행기 화면에서도 쓴다).
+ * live=false(빌드 때 만든 여행기)는 다시 계산하지 않으므로 임시 구간에 "계산 중"을 붙이지 않는다.
+ */
+export default function TransitGuide({ rows, live = true }: { rows: GuideRow[]; live?: boolean }) {
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
       {rows.map((row, i) =>
@@ -20,7 +23,7 @@ export default function TransitGuide({ rows }: { rows: GuideRow[] }) {
           <div key={i} className="flex items-center gap-2 text-xs">
             <ModeIcon mode={row.mode} className="h-4 w-4 shrink-0 text-zinc-500" />
             {row.provisional ? (
-              <span className="text-zinc-400">임시 {row.minutes}분 · 계산 중</span>
+              <span className="text-zinc-400">임시 {row.minutes}분{live && " · 계산 중"}</span>
             ) : (
               <span className="font-medium text-zinc-700">{MODE_TEXT[row.mode]} {row.minutes}분</span>
             )}

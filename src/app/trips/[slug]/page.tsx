@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getTrip, TRIP_KIND_LABEL, TRIPS } from "@/lib/trips";
+import { getTrip, TRIPS } from "@/lib/trips";
 import { buildTripTimeline, referenceWeekday } from "@/lib/trip-timeline";
 import { computeTripSegment } from "@/lib/trip-timeline-server";
 import { buildSchedule, segmentSignature } from "@/lib/schedule";
@@ -10,6 +10,7 @@ import { formatDayTime, formatDuration, formatShortDate } from "@/lib/day-tools"
 import type { DayPlan } from "@/lib/types";
 import TransitGuide from "@/components/itinerary/transit-guide";
 import ImportButton from "@/components/trip/import-button";
+import TripMeta from "@/components/trip/trip-meta";
 
 // 여행기는 빌드 때 만든다 — 이동 구간은 그때 서버 엔진으로 계산한다
 export const dynamicParams = false;
@@ -65,7 +66,7 @@ function DayTimeline({ day, startHour, travelDate }: { day: DayPlan; startHour: 
           <li key={block.key} className="flex gap-3 py-2">
             <span className="w-11 shrink-0" />
             <div className="flex min-w-0 flex-1 border-l-2 border-dashed border-zinc-200 py-1 pl-4">
-              <TransitGuide rows={rows} />
+              <TransitGuide rows={rows} live={false} />
             </div>
           </li>
         );
@@ -84,7 +85,6 @@ export default async function TripPage({ params }: Props) {
     ...day,
     transits: day.transits.map(({ fromId, toId, mode, minutes }) => ({ fromId, toId, mode, minutes })),
   }));
-  const placeCount = trip.days.reduce((sum, d) => sum + d.places.length, 0);
 
   return (
     <div className="min-h-dvh">
@@ -93,14 +93,11 @@ export default async function TripPage({ params }: Props) {
       </header>
       <main className="mx-auto max-w-2xl px-5 pb-32">
         <section className="pt-8">
-          <div className="flex items-center gap-2 text-[11px]">
-            <span className="rounded-full bg-zinc-900 px-2 py-0.5 font-medium text-white">{TRIP_KIND_LABEL[trip.kind]}</span>
-            <span className="text-zinc-400">{trip.days.length}일 · 장소 {placeCount}곳</span>
-          </div>
+          <TripMeta trip={trip} />
           <h1 className="mt-3 text-2xl font-semibold leading-tight tracking-tight md:text-3xl">{trip.title}</h1>
           <p className="mt-2 leading-relaxed text-zinc-600">{trip.summary}</p>
           <p className="mt-4 rounded-lg bg-zinc-100 px-3 py-2 text-xs leading-relaxed text-zinc-500">
-            전철 시각은 {formatShortDate(travelDate)} 평일 시간표로 계산한 예시예요. 내 일정으로 가져오면 여행 날짜로 다시 계산합니다.
+            전철 시각은 {formatShortDate(travelDate)} 시간표로 계산한 예시예요. 내 일정으로 가져오면 여행 날짜로 다시 계산합니다.
           </p>
         </section>
 

@@ -43,7 +43,7 @@
 **Files:** Create `src/lib/trip-timeline.ts`, `src/lib/trip-timeline.test.ts`, `src/lib/trip-timeline-server.ts`.
 
 **Interfaces — Produces:**
-- `buildTripTimeline(trip, days, compute, travelDate?) : Promise<DayPlan[]>` — 일차마다 `nextScheduledCalculation` 루프. 모드 = 장소의 `mode` ?? `autoMode`. compute 결과를 `{mode, minutes, steps, stepsSignature: segment.signature}`로 저장, 실패는 `failedSignature` 기록 후 다음 구간.
+- `buildTripTimeline(trip, compute, travelDate?) : Promise<DayPlan[]>` — 일차마다 `nextScheduledCalculation` 루프. 모드 = 장소의 `mode` ?? `autoMode`. compute 결과를 `{mode, minutes, steps, stepsSignature: segment.signature}`로 저장, 실패는 `failedSignature` 기록 후 다음 구간.
 - `TripCompute = (mode, from, to, departureMinutes, travelDate?) => Promise<SegmentResult | null>`.
 - 서버 어댑터 `computeTripSegment`: walk → `walkEstimate`, transit → `computeTransitRoute(..., departureMinutes/60, date)`. `referenceWeekday(now): "YYYY-MM-DD"` (JST 다음 수요일, 오늘이 수요일이면 오늘).
 - [ ] 테스트: 둘째 구간 출발이 첫 구간 결과를 반영한다; 지정 모드가 쓰인다; 실패 구간은 transit 없음이고 다음 구간은 계산된다; `referenceWeekday`.
