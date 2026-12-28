@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePlaces } from "@/lib/places-context";
 import { useTravelDate } from "@/lib/use-travel-date";
-import { autoMode, computeSegment } from "@/lib/segment-calc";
+import { computeSegment } from "@/lib/segment-calc";
+import { autoMode } from "@/lib/segment-mode";
 import { scheduledSegments, nextScheduledCalculation, failedSignature } from "@/lib/schedule";
 
 /** 실제 출발 시각으로 앞 구간부터 계산한다. 일정 변경 시 진행 중 결과는 폐기한다. */

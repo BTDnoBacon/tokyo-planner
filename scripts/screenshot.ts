@@ -103,6 +103,15 @@ async function main() {
     await page.waitForTimeout(500);
     await shot("07-overview");
 
+    // 추천 여행기: 둘러보기 → 여행기
+    await page.goto(new URL("/trips", url).href);
+    await settle(page);
+    await shot("08-trips");
+    await page.locator('a[href^="/trips/"]').first().click();
+    await page.waitForURL("**/trips/*");
+    await settle(page);
+    await shot("09-trip");
+
     await context.close();
   }
 

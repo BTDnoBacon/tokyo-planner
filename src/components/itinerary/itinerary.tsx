@@ -7,6 +7,7 @@ import { useUi } from "@/lib/ui-context";
 import { buildSchedule, isProvisional, PROVISIONAL_TRANSIT_MINUTES } from "@/lib/schedule";
 import { formatDayTime, formatDuration } from "@/lib/day-tools";
 import { useTravelDate } from "@/lib/use-travel-date";
+import Link from "next/link";
 import PlaceCard from "./place-card";
 import TransitRow from "./transit-row";
 
@@ -19,7 +20,14 @@ export default function Itinerary() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   if (places.length === 0) {
-    return <p className="py-6 text-center text-sm text-zinc-400">지도를 누르거나 검색해 장소를 추가하세요</p>;
+    return (
+      <div className="py-6 text-center text-sm text-zinc-400">
+        <p>지도를 누르거나 검색해 장소를 추가하세요</p>
+        <Link href="/trips" className="mt-3 inline-block rounded-full border border-zinc-200 px-3.5 py-1.5 text-xs text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900">
+          추천 여행기에서 시작하기
+        </Link>
+      </div>
+    );
   }
 
   const { blocks, end } = buildSchedule(places, transits, startHour);

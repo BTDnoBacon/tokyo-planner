@@ -1,7 +1,8 @@
 /**
  * Service Worker — 오프라인 PWA 지원.
  * - 정적 자산(/_next/static, /icons): cache-first (내용 해시/불변 자원)
- * - 페이지 내비게이션: network-first, 오프라인이면 캐시된 앱 셸(/)로 폴백
+ * - 페이지 내비게이션: network-first. 편집기(/)·여행기(/trips, /trips/*)는 경로별로 저장하고,
+ *   오프라인이면 같은 경로의 저장본, 없으면 편집기 셸(/)로 폴백
  * 시간표 데이터(/engine/)는 여기서 다루지 않는다 — 엔진 Web Worker가 자체
  * Cache Storage로 관리하며, SW가 cache-first로 가로채면 만료 갱신이 막힌다.
  */
@@ -25,6 +26,11 @@ self.addEventListener("activate", (event) => {
     })()
   );
 });
+
+/** 오프라인에서 다시 열 수 있게 저장하는 화면 */
+function isShellPath(pathname) {
+  return pathname === "/" || pathname === "/trips" || pathname.startsWith("/trips/");
+}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -53,14 +59,14 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const res = await fetch(req);
-          // 성공한 루트 응답만 앱 셸로 저장 — 404/500이 셸을 오염시키지 않게
-          if (res.ok && url.pathname === "/") {
+          // 성공한 응답만 저장 — 404/500이 셸을 오염시키지 않게
+          if (res.ok && isShellPath(url.pathname)) {
             const cache = await caches.open(STATIC_CACHE);
-            cache.put("/", res.clone());
+            cache.put(url.pathname, res.clone());
           }
           return res;
         } catch {
-          const cached = await caches.match("/");
+          const cached = (await caches.match(url.pathname)) ?? (await caches.match("/"));
           return cached ?? Response.error();
         }
       })()
