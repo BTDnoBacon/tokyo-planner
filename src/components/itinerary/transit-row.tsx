@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ChevronRight } from "lucide-react";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
-import { segmentKey } from "@/lib/schedule";
+import { segmentKey, segmentSignature } from "@/lib/schedule";
 import { engineBaseSecs, engineSecsToMinutes, summarizeSegment } from "@/lib/segment-summary";
 import { formatDayTime } from "@/lib/day-tools";
 import { computeSegment, computeSegmentOptions, computeSegmentDepartures, type TransitResult } from "@/lib/segment-calc";
@@ -79,14 +79,14 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
   readOnly: boolean;
 }) {
   const {
-    places, transits, transitSteps, activeDayIndex, planGeneration,
-    updateTransit, setSegmentForDay, setDirectionsResult, setTransitSteps, setTransitPaths,
+    places, transits, activeDayIndex, planGeneration,
+    updateTransit, setSegmentForDay, setDirectionsResult, setTransitPaths,
   } = usePlaces();
   const { expandedKey, expand } = useUi();
   const key = segmentKey(fromId, toId);
   const open = expandedKey === key;
   const transit = transits.find((t) => t.fromId === fromId && t.toId === toId);
-  const steps = transitSteps[key] ?? null;
+  const steps = transit?.steps ?? null;
   const summary = summarizeSegment(transit, steps);
   const [isPending, startTransition] = useTransition();
   const [autoError, setAutoError] = useState<string | null>(null);
@@ -120,7 +120,6 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
     setOptions(null);
     setDepartures(null);
     setDirectionsResult(fromId, toId, null);
-    setTransitSteps(fromId, toId, null);
     setTransitPaths(fromId, toId, null);
 
     const version = ++requestVersion.current;
@@ -132,8 +131,8 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
         fail(result.error);
         return;
       }
-      setSegmentForDay(day, fromId, toId, mode, result.data.minutes);
-      if (result.data.steps && result.data.steps.length > 0) setTransitSteps(fromId, toId, result.data.steps, day);
+      setSegmentForDay(day, fromId, toId, mode, result.data.minutes,
+        { steps: result.data.steps, stepsSignature: segmentSignature(departureMinutes, travelDate, from, to) });
       if (result.data.paths && result.data.paths.length > 0) setTransitPaths(fromId, toId, result.data.paths, day);
 
       // 도보는 구글 SDK가 로드돼 있으면 지도에 정밀 경로 표시 (실패해도 무시)
@@ -203,8 +202,10 @@ export default function TransitRow({ fromId, toId, departureMinutes, travelDate,
     requestVersion.current += 1;
     const day = activeDayIndex;
     const walkOnly = opt.steps.every((s) => s.type === "walk");
-    setSegmentForDay(day, fromId, toId, walkOnly ? "walk" : "transit", minutes);
-    setTransitSteps(fromId, toId, opt.steps.length > 0 ? opt.steps : null, day);
+    const from = places.find((p) => p.id === fromId);
+    const to = places.find((p) => p.id === toId);
+    const stepsSignature = from && to ? segmentSignature(departureMinutes, travelDate, from, to) : undefined;
+    setSegmentForDay(day, fromId, toId, walkOnly ? "walk" : "transit", minutes, { steps: opt.steps, stepsSignature });
     setTransitPaths(fromId, toId, opt.paths.length > 0 ? opt.paths : null, day);
     setDirectionsResult(fromId, toId, null);
     setOptions(null);

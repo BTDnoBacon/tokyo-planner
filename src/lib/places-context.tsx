@@ -19,7 +19,6 @@ interface PlacesContextValue {
   /** 플랜 전체 교체(loadFromDays/clearAll) 시 증가 — 교체를 "변경"으로 오인하면 안 되는 effect용 */
   planGeneration: number;
   directionsResults: Record<string, google.maps.DirectionsResult>;
-  transitSteps: Record<string, TransitStep[]>;
   transitPaths: Record<string, TransitPath[]>;
   /** forDay를 주면 그 일차에 추가 (비동기 콜백용 — 없으면 커밋 시점의 활성 일차). stayMinutes 기본 60 */
   addPlace: (place: AddPlaceInput, forDay?: number) => void;
@@ -42,11 +41,11 @@ interface PlacesContextValue {
     fromId: string,
     toId: string,
     mode: TransportMode,
-    minutes: number
+    minutes: number,
+    route?: SegmentRoute
   ) => void;
   /** forDay를 주면 그 일차가 여전히 활성일 때만 캐시에 기록 (늦게 도착한 결과의 오염 방지) */
   setDirectionsResult: (fromId: string, toId: string, result: google.maps.DirectionsResult | null, forDay?: number) => void;
-  setTransitSteps: (fromId: string, toId: string, steps: TransitStep[] | null, forDay?: number) => void;
   setTransitPaths: (fromId: string, toId: string, paths: TransitPath[] | null, forDay?: number) => void;
   movePlaceToDay: (placeId: string, targetDayIndex: number) => void;
   addDay: () => void;
@@ -54,6 +53,12 @@ interface PlacesContextValue {
   setActiveDay: (index: number) => void;
   loadFromDays: (days: DayPlan[]) => void;
   clearAll: () => void;
+}
+
+/** 계산된 경로 단계와 그 계산의 출발 조건 서명 */
+export interface SegmentRoute {
+  steps?: TransitStep[];
+  stepsSignature?: string;
 }
 
 export type AddPlaceInput = Omit<Place, "id" | "order" | "stayMinutes"> & {
@@ -85,7 +90,6 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     startHour: 9,
   }));
   const [directionsResults, setDirectionsResults] = useState<Record<string, google.maps.DirectionsResult>>({});
-  const [transitSteps, setTransitStepsState] = useState<Record<string, TransitStep[]>>({});
   const [transitPaths, setTransitPathsState] = useState<Record<string, TransitPath[]>>({});
   // draft 복원 완료 전에는 저장하지 않음 — 초기 빈 상태가 기존 draft를 덮어쓰는 것 방지
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -131,13 +135,11 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       return next;
     };
     setDirectionsResults(prune);
-    setTransitStepsState(prune);
     setTransitPathsState(prune);
   }, []);
 
   const clearAllCaches = useCallback(() => {
     setDirectionsResults({});
-    setTransitStepsState({});
     setTransitPathsState({});
   }, []);
 
@@ -247,7 +249,9 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
         const exists = day.transits.findIndex((t) => t.fromId === fromId && t.toId === toId);
         if (exists >= 0) {
           const next = [...day.transits];
-          next[exists] = { fromId, toId, mode, minutes };
+          // 수동 분 입력: 역·노선은 남기되 시각은 더 이상 이 일정과 맞지 않으므로 서명을 버린다
+          const kept = mode === "transit" ? day.transits[exists].steps : undefined;
+          next[exists] = { fromId, toId, mode, minutes, ...(kept ? { steps: kept } : {}) };
           return { ...day, transits: next };
         }
         return { ...day, transits: [...day.transits, { fromId, toId, mode, minutes }] };
@@ -262,7 +266,8 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       fromId: string,
       toId: string,
       mode: TransportMode,
-      minutes: number
+      minutes: number,
+      route?: SegmentRoute
     ) => {
       setPlan((prev) => {
         const day = prev.days[dayIndex];
@@ -272,7 +277,10 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
         if (!day.places.some((p) => p.id === fromId) || !day.places.some((p) => p.id === toId)) {
           return prev;
         }
-        const entry = { fromId, toId, mode, minutes };
+        const entry: Transit = {
+          fromId, toId, mode, minutes,
+          ...(mode === "transit" && route?.steps?.length ? { steps: route.steps, stepsSignature: route.stepsSignature } : {}),
+        };
         const transits =
           exists >= 0
             ? day.transits.map((t, i) => (i === exists ? entry : t))
@@ -302,21 +310,6 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const setTransitSteps = useCallback(
-    (fromId: string, toId: string, steps: TransitStep[] | null, forDay?: number) => {
-      if (forDay !== undefined && forDay !== activeDayRef.current) return;
-      setTransitStepsState((prev) => {
-        const key = segmentKey(fromId, toId);
-        if (steps === null) {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        }
-        return { ...prev, [key]: steps };
-      });
-    },
-    []
-  );
 
   const setStartHour = useCallback((hour: number) => {
     setPlan((prev) => ({ ...prev, startHour: hour }));
@@ -446,10 +439,10 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       value={{
         places, transits, days, activeDayIndex, startHour, setStartHour,
         draftLoaded, planGeneration,
-        directionsResults, transitSteps, transitPaths,
+        directionsResults, transitPaths,
         addPlace, removePlace, reorderPlaces, updateStayMinutes, renamePlace, updateMemo,
         updatePlaceOptions, setLodging, clearLodging, applyOrder,
-        updateTransit, setSegmentForDay, setDirectionsResult, setTransitSteps, setTransitPaths,
+        updateTransit, setSegmentForDay, setDirectionsResult, setTransitPaths,
         movePlaceToDay, addDay, removeDay, setActiveDay, loadFromDays, clearAll,
       }}
     >

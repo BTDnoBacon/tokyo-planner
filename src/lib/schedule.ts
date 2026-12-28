@@ -58,6 +58,11 @@ export interface ScheduledSegment {
   transit?: Transit;
 }
 
+/** 구간 출발 조건 서명 — 출발 시각·날짜·양 끝 좌표가 같으면 같은 계산 결과 */
+export function segmentSignature(start: number, travelDate: string | undefined, from: Place, to: Place) {
+  return JSON.stringify([start, travelDate, from.lat, from.lng, to.lat, to.lng]);
+}
+
 export function scheduledSegments(
   places: Place[], transits: Transit[], startHour: number, travelDate?: string,
 ): ScheduledSegment[] {
@@ -68,7 +73,7 @@ export function scheduledSegments(
       const to = places.find((p) => p.id === block.toId)!;
       return {
         key: block.key,
-        signature: JSON.stringify([block.start, travelDate, from.lat, from.lng, to.lat, to.lng]),
+        signature: segmentSignature(block.start, travelDate, from, to),
         from, to, departureMinutes: block.start,
         transit: transits.find((t) => t.fromId === from.id && t.toId === to.id),
       };
@@ -80,17 +85,23 @@ export function failedSignature(signature: string) {
   return `fail:${signature}`;
 }
 
-/** 복원된 값과 수동 입력은 유지하되, 출발 조건이 달라진 전철만 앞에서부터 갱신한다. */
+/**
+ * 복원된 값과 수동 입력은 유지하되, 출발 조건이 달라진 전철만 앞에서부터 갱신한다.
+ * 경로 단계가 없는 전철 구간(공유 링크·예전 데이터)은 기준점으로 삼지 않아 다시 계산된다.
+ */
 export function nextScheduledCalculation(
   segments: ScheduledSegment[], previous: Map<string, string>,
 ): ScheduledSegment | undefined {
   // 앞 구간을 계산하기 전에 뒤 구간의 기준 시각까지 기록해야 연쇄 변경을 감지한다.
   for (const segment of segments) {
-    if (segment.transit && (!previous.has(segment.key) || segment.transit.mode !== "transit")) {
+    const settled = segment.transit && (segment.transit.mode !== "transit" || !!segment.transit.steps?.length);
+    if (settled && (!previous.has(segment.key) || segment.transit!.mode !== "transit")) {
       previous.set(segment.key, segment.signature);
     }
   }
-  return segments.find((segment) => !segment.transit
-    ? previous.get(segment.key) !== failedSignature(segment.signature)
-    : segment.transit.mode === "transit" && previous.get(segment.key) !== segment.signature);
+  return segments.find((segment) => {
+    const last = previous.get(segment.key);
+    if (last === failedSignature(segment.signature)) return false;
+    return !segment.transit || (segment.transit.mode === "transit" && last !== segment.signature);
+  });
 }

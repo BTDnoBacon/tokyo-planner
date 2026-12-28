@@ -10,7 +10,7 @@ import { scheduledSegments, nextScheduledCalculation, failedSignature } from "@/
 export default function AutoTransit() {
   const {
     places, transits, startHour, activeDayIndex, planGeneration, draftLoaded,
-    setSegmentForDay, setTransitSteps, setTransitPaths,
+    setSegmentForDay, setTransitPaths,
   } = usePlaces();
   const travelDate = useTravelDate();
   const schedules = useRef(new Map<number, Map<string, string>>());
@@ -49,14 +49,14 @@ export default function AutoTransit() {
           return;
         }
         history.set(segment.key, segment.signature);
-        setSegmentForDay(day, segment.from.id, segment.to.id, result.data.mode, result.data.minutes);
-        setTransitSteps(segment.from.id, segment.to.id, result.data.steps ?? null, day);
+        setSegmentForDay(day, segment.from.id, segment.to.id, result.data.mode, result.data.minutes,
+          { steps: result.data.steps, stepsSignature: segment.signature });
         setTransitPaths(segment.from.id, segment.to.id, result.data.paths ?? null, day);
         // 상태 반영 후 effect가 다음 구간의 새 출발 시각으로 이어간다.
       });
     return () => { cancelled = true; };
   }, [places, transits, startHour, travelDate, activeDayIndex, planGeneration, draftLoaded, failures,
-    setSegmentForDay, setTransitSteps, setTransitPaths]);
+    setSegmentForDay, setTransitPaths]);
 
   return null;
 }

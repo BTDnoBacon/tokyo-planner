@@ -20,6 +20,10 @@ export interface Transit {
   toId: string;
   mode: TransportMode;
   minutes: number;
+  /** 엔진이 계산한 경로 단계 — 일정과 함께 저장한다 (공유 링크에는 넣지 않음) */
+  steps?: TransitStep[];
+  /** steps를 계산한 출발 조건(segmentSignature). 지금 조건과 같을 때만 단계 시각을 보인다 */
+  stepsSignature?: string;
 }
 
 export interface TransitStep {
