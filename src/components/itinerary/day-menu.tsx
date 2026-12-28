@@ -8,9 +8,20 @@ import { suggestOrder } from "@/lib/day-tools";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /** 일차 설정 — 출발 시각, 숙소 왕복, 방문 순서 제안, 일차 삭제 */
+/** 일차 삭제 — 장소가 있으면 확인을 받는다. 일차 메뉴와 전체 보기가 함께 쓴다. 지웠으면 true */
+export function useConfirmRemoveDay() {
+  const { days, removeDay } = usePlaces();
+  return (index: number) => {
+    const count = days[index]?.places.length ?? 0;
+    if (count > 0 && !window.confirm(`Day ${index + 1}의 장소 ${count}곳이 함께 삭제됩니다. 계속할까요?`)) return false;
+    removeDay(index);
+    return true;
+  };
+}
+
 /** onOpen: 메뉴를 열 때 — 모바일 시트를 끝까지 올려 메뉴가 잘리지 않게 한다 */
 export default function DayMenu({ onOpen }: { onOpen?: () => void }) {
-  const { places, days, activeDayIndex, startHour, setStartHour, setLodging, clearLodging, applyOrder, removeDay } = usePlaces();
+  const { places, days, activeDayIndex, startHour, setStartHour, setLodging, clearLodging, applyOrder } = usePlaces();
   const [open, setOpen] = useState(false);
   const [lodgingId, setLodgingId] = useState("");
   const [allDays, setAllDays] = useState(false);
@@ -37,11 +48,10 @@ export default function DayMenu({ onOpen }: { onOpen?: () => void }) {
     };
   }, [open]);
 
+  const confirmRemoveDay = useConfirmRemoveDay();
+
   function handleRemoveDay() {
-    const count = days[activeDayIndex]?.places.length ?? 0;
-    if (count > 0 && !window.confirm(`Day ${activeDayIndex + 1}의 장소 ${count}곳이 함께 삭제됩니다. 계속할까요?`)) return;
-    removeDay(activeDayIndex);
-    setOpen(false);
+    if (confirmRemoveDay(activeDayIndex)) setOpen(false);
   }
 
   return (

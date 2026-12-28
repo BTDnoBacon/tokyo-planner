@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { suggestOrder, withLodging, withoutLodging, formatDayTime, formatDuration } from "./day-tools";
+import { suggestOrder, withLodging, withoutLodging, formatDayTime, formatDuration, formatDate, formatShortDate } from "./day-tools";
 import { buildSchedule, scheduledSegments } from "./schedule";
 import type { Place, DayPlan } from "./types";
 
@@ -81,5 +81,13 @@ describe("suggestOrder 개선 기준", () => {
     // 경도 1e-6도 ≈ 0.09m — 가운데 둘을 바꾸면 약 0.2m 줄어든다
     const places = [at("s", 0), at("x", 2e-6), at("y", 1e-6), at("e", 3e-6)];
     expect(suggestOrder(places).places.map((p) => p.id)).toEqual(["s", "x", "y", "e"]);
+  });
+});
+
+describe("날짜 표기", () => {
+  it("루트 날짜는 2026.12.30, 일차 날짜는 12/30(수)", () => {
+    expect(formatDate("2026-12-30")).toBe("2026.12.30");
+    expect(formatShortDate("2026-12-30")).toBe("12/30(수)");
+    expect(formatShortDate("2027-01-03")).toBe("1/3(일)");
   });
 });

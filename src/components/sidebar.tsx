@@ -1,15 +1,13 @@
 "use client";
 
+import { formatDate } from "@/lib/day-tools";
 import { useState } from "react";
 import { useRoutes } from "@/lib/routes-context";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
 
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.split("-");
-  return `${y}.${m}.${d}`;
-}
 import Itinerary from "@/components/itinerary/itinerary";
+import DayOverview from "@/components/itinerary/day-overview";
 import DayTabs from "@/components/day-tabs";
 import ShareButton from "@/components/share-button";
 import BottomSheet, { type SheetSnap } from "@/components/bottom-sheet";
@@ -22,7 +20,7 @@ export default function Sidebar() {
   const [routesOpen, setRoutesOpen] = useState(false);
   const { setActiveRouteId, routes, activeRouteId } = useRoutes();
   const { clearAll } = usePlaces();
-  const { selectedPlaceId, selectSource } = useUi();
+  const { selectedPlaceId, selectSource, overview } = useUi();
   // 지도에서 핀을 고르면 접힌 시트를 올려 해당 카드를 보여준다 (모바일)
   const [lastMapPick, setLastMapPick] = useState<string | null>(null);
   const mapPick = selectSource === "map" ? selectedPlaceId : null;
@@ -85,7 +83,7 @@ export default function Sidebar() {
     <>
       <BottomSheet snap={snap} onSnapChange={setSnap} peek={<NextUp />} header={header}>
         <div className="px-4 py-3">
-          <Itinerary />
+          {overview ? <DayOverview /> : <Itinerary />}
         </div>
       </BottomSheet>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/day-tools";
 import { useEffect, useState } from "react";
 import { useRoutes } from "@/lib/routes-context";
 import { usePlaces } from "@/lib/places-context";
@@ -9,10 +10,6 @@ function todayString() {
   return new Date().toLocaleDateString("sv-SE");
 }
 
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.split("-");
-  return `${y}.${m}.${d}`;
-}
 
 /** onLoad: 루트를 불러오거나 새로 저장한 직후 호출 — 오버레이를 닫는 용도 */
 export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
