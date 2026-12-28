@@ -1,7 +1,8 @@
 # Tokyo Planner
 
 도쿄 여행 동선 플래너 (Next.js 16 / React 19 / Tailwind 4). 지도에 장소를 찍어 일차별 동선을
-짜고, 이동 시간을 계산해 타임라인으로 보여준다.
+짜고, 이동 시간을 계산해 타임라인으로 보여준다. 편집기는 `/`, 추천 여행기는 `/trips`(둘러보기)·
+`/trips/[slug]`(빌드 때 경로 계산한 정적 페이지, 콘텐츠는 `src/content/trips/`).
 
 **전철 경로는 자체 RAPTOR 엔진** (오픈데이터 TokyoGTFS 기반, NAVITIME 제거됨) —
 `src/lib/engine/` + 서버 진입점 `src/lib/engine-server.ts`. 도보/택시는 Google Routes API,
@@ -29,6 +30,8 @@ tsx scripts/gtfs/validate.ts 09:00 20260901        # Transitous 대조 검증 (�
 - pnpm이 PATH에 없는 환경에서는 `./node_modules/.bin/`의 바이너리(tsc, eslint, vitest,
   next, tsx)를 직접 실행하면 된다.
 - API 키는 `.env.local` (`.env.example` 참고). 키가 없어도 앱은 뜨고 지도·위젯만 에러 표시.
+- 지도 API 키의 허용 주소는 경로까지 맞춰져 있다(로컬은 `http://localhost:3000/`). 지도가 있는
+  편집기를 `/` 밖으로 옮기면 `RefererNotAllowedMapError`로 지도가 안 뜬다 — 옮기려면 GCP 키 설정부터.
 - **Service Worker는 프로덕션 전용** — dev 청크는 이름에 해시가 없어 SW의 cache-first가
   낡은 번들을 서빙한다 (수정이 반영 안 되는 것처럼 보임). sw-register가 dev에서는 등록을
   건너뛰고 기존 등록을 해제하지만, 오염된 브라우저 프로필은 DevTools에서 SW 수동 해제 필요.
