@@ -8,13 +8,10 @@
  */
 import type { Place, TransportMode, TransitStep } from "./types";
 import type { TransitPath, TransitResult } from "./engine/geo";
-import { distanceMeters, walkSecsForMeters } from "./engine/geo";
+import { walkEstimate } from "./segment-mode";
 import { computeTransitLocal, computeTransitOptionsLocal, computeTransitDeparturesLocal } from "./client-transit";
 import { fetchDirections, fetchTransitOptions, fetchTransitDepartures } from "./actions/directions";
 import type { TransitOptionsResponse } from "./engine/plan";
-
-/** 이 거리 미만이면 자동 계산 기본 모드를 도보로 */
-export const AUTO_WALK_THRESHOLD_M = 800;
 
 export interface SegmentResult {
   mode: TransportMode;
@@ -26,19 +23,6 @@ export interface SegmentResult {
 export type SegmentResponse =
   | { ok: true; data: SegmentResult }
   | { ok: false; error: string };
-
-export function segmentDistanceMeters(from: Place, to: Place): number {
-  return distanceMeters(from.lat, from.lng, to.lat, to.lng);
-}
-
-/** 도보 거리 근사 — 네트워크 불필요 */
-export function walkEstimate(from: Place, to: Place): SegmentResult {
-  const meters = segmentDistanceMeters(from, to);
-  return {
-    mode: "walk",
-    minutes: Math.max(1, Math.ceil(walkSecsForMeters(meters) / 60)),
-  };
-}
 
 /** 예외를 던지지 않는다 — 서버 액션 rejection 등은 {ok:false}로 정규화 (호출부 try/catch 불필요) */
 export async function computeSegment(
@@ -91,11 +75,6 @@ async function computeSegmentInner(
   );
   if (!result.ok) return result;
   return { ok: true, data: { mode: "taxi", minutes: result.data.durationMinutes } };
-}
-
-/** 자동 계산의 기본 모드 — 거리 기반 */
-export function autoMode(from: Place, to: Place): TransportMode {
-  return segmentDistanceMeters(from, to) < AUTO_WALK_THRESHOLD_M ? "walk" : "transit";
 }
 
 export type { TransitResult };
