@@ -43,6 +43,7 @@ describe("여행기 콘텐츠", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(getTrip(slug)?.slug).toBe(slug);
     expect(getTrip("없는-여행")).toBeUndefined();
+    expect(getTrip("first")).toBeUndefined(); // 앞부분만 맞으면 안 된다
   });
 
   it.each(TRIPS.map((t) => [t.slug, t] as const))("%s: 장소가 도쿄권 안이고 일차마다 둘 이상", (_slug, trip) => {

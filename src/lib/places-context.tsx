@@ -112,11 +112,20 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  // 디바운스 중인 플랜 — 화면을 떠날 때(여행기 링크 등) 400ms 안의 편집을 잃지 않게 마저 저장한다
+  const unsavedPlan = useRef<PlanState | null>(null);
   useEffect(() => {
     if (!draftLoaded) return;
-    const timer = setTimeout(() => saveDraft(plan), 400);
+    unsavedPlan.current = plan;
+    const timer = setTimeout(() => {
+      saveDraft(plan);
+      unsavedPlan.current = null;
+    }, 400);
     return () => clearTimeout(timer);
   }, [plan, draftLoaded]);
+  useEffect(() => () => {
+    if (unsavedPlan.current) saveDraft(unsavedPlan.current);
+  }, []);
 
   const { days, activeDayIndex, startHour } = plan;
   const activeDay = days[activeDayIndex] ?? EMPTY_DAY;
