@@ -61,7 +61,7 @@ export default function Sidebar() {
         </div>
         <div className="flex shrink-0 items-center gap-1.5 md:justify-start">
           <Link
-            href="/"
+            href="/trips"
             aria-label="여행기 둘러보기"
             title="여행기 둘러보기"
             className="rounded-full border border-zinc-200 p-1.5 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
