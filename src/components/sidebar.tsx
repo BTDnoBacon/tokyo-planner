@@ -1,15 +1,13 @@
 "use client";
 
+import { formatDate } from "@/lib/day-tools";
 import { useState } from "react";
 import { useRoutes } from "@/lib/routes-context";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
 
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.split("-");
-  return `${y}.${m}.${d}`;
-}
 import Itinerary from "@/components/itinerary/itinerary";
+import DayOverview from "@/components/itinerary/day-overview";
 import DayTabs from "@/components/day-tabs";
 import ShareButton from "@/components/share-button";
 import BottomSheet, { type SheetSnap } from "@/components/bottom-sheet";
@@ -22,7 +20,7 @@ export default function Sidebar() {
   const [routesOpen, setRoutesOpen] = useState(false);
   const { setActiveRouteId, routes, activeRouteId } = useRoutes();
   const { clearAll } = usePlaces();
-  const { selectedPlaceId, selectSource } = useUi();
+  const { selectedPlaceId, selectSource, overview } = useUi();
   // 지도에서 핀을 고르면 접힌 시트를 올려 해당 카드를 보여준다 (모바일)
   const [lastMapPick, setLastMapPick] = useState<string | null>(null);
   const mapPick = selectSource === "map" ? selectedPlaceId : null;
@@ -48,7 +46,7 @@ export default function Sidebar() {
           </h1>
           {activeRoute ? (
             <div className="flex items-center gap-1.5 md:mt-1.5">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
               <p className="truncate text-xs text-zinc-500">
                 <span className="font-medium text-zinc-700">{activeRoute.name}</span>
                 <span className="mx-1 text-zinc-300">·</span>
@@ -63,13 +61,13 @@ export default function Sidebar() {
           <ShareButton />
           <button
             onClick={() => setRoutesOpen(true)}
-            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
           >
             루트
           </button>
           <button
             onClick={handleNewRoute}
-            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
           >
             + 새 루트
           </button>
@@ -77,7 +75,7 @@ export default function Sidebar() {
       </div>
 
       {/* 일차 탭 */}
-      <DayTabs />
+      <DayTabs onMenuOpen={() => setSnap("full")} />
     </>
   );
 
@@ -85,7 +83,7 @@ export default function Sidebar() {
     <>
       <BottomSheet snap={snap} onSnapChange={setSnap} peek={<NextUp />} header={header}>
         <div className="px-4 py-3">
-          <Itinerary />
+          {overview ? <DayOverview /> : <Itinerary />}
         </div>
       </BottomSheet>
 

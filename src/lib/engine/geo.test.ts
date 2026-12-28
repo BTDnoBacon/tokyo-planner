@@ -67,6 +67,12 @@ describe("심야 출발의 서비스일 (04시 경계)", () => {
     const r = planTransit(late, 35.0, 139.0, 35.2, 139.0, 3 + 20 / 60, "2026-09-02");
     expect(r.ok && r.data.durationMinutes).toBe(30);
   });
+  it("심야 열차 단계 시각은 서비스일 기준 24시 이상 값 그대로", () => {
+    const r = planTransit(late, 35.0, 139.0, 35.2, 139.0, 3 + 20 / 60, "2026-09-02");
+    const ride = r.ok ? r.data.steps.find((s) => s.type === "train") : undefined;
+    expect(ride?.departSecs).toBe(h(27, 30));
+    expect(ride?.arriveSecs).toBe(h(27, 50));
+  });
   it("수요일 04:00 출발은 수요일 서비스일 — 그날 밤 27:30 열차까지 기다린다", () => {
     const r = planTransit(late, 35.0, 139.0, 35.2, 139.0, 4, "2026-09-02");
     expect(r.ok && r.data.durationMinutes).toBe(23 * 60 + 50);
@@ -105,14 +111,23 @@ describe("journeyToResult", () => {
 
   it("접근/이탈 도보 + 열차 leg를 TransitStep으로 변환", () => {
     expect(result.steps).toHaveLength(3);
-    expect(result.steps[0]).toEqual({ type: "walk", lineName: "도보", minutes: 2 });
+    expect(result.steps[0]).toMatchObject({ type: "walk", lineName: "도보", minutes: 2 });
     expect(result.steps[1].type).toBe("train");
     expect(result.steps[1].lineName).toBe("R1선");
     expect(result.steps[1].fromStation).toBe("A역");
     expect(result.steps[1].toStation).toBe("C역");
     expect(result.steps[1].minutes).toBe(20);
     expect(result.steps[1].color).toBe("#FF0000");
-    expect(result.steps[2]).toEqual({ type: "walk", lineName: "도보", minutes: 3 });
+    expect(result.steps[2]).toMatchObject({ type: "walk", lineName: "도보", minutes: 3 });
+  });
+
+  it("단계마다 엔진 시각을 담는다 — 접근 도보는 출발부터, 승차는 열차 시각, 이탈 도보는 도착까지", () => {
+    expect(result.steps[0].departSecs).toBe(result.startSecs);
+    expect(result.steps[0].arriveSecs).toBe(result.startSecs + 120);
+    expect(result.steps[1].departSecs).toBe(h(9));
+    expect(result.steps[1].arriveSecs).toBe(h(9, 20));
+    expect(result.steps[2].departSecs).toBe(result.endSecs - 180);
+    expect(result.steps[2].arriveSecs).toBe(result.endSecs);
   });
 
   it("정차역 좌표 폴리라인 (중간 정차역 포함, shapes 없음 → 직선 폴백)", () => {
@@ -166,6 +181,16 @@ describe("journeyToResult", () => {
     // (프로덕션에서는 raptor가 이탈 도보를 arrivalSecs에 더해 반환한다)
     expect(result.durationMinutes).toBe(22);
     expect(result.endSecs).toBe(h(9, 20));
+  });
+
+  it("환승 도보 단계도 엔진 시각을 담는다", () => {
+    const ride = journeys[0].legs[0];
+    const r = journeyToResult(tt, {
+      ...journeys[0],
+      legs: [ride, { kind: "walk", fromStop: 2, toStop: 1, departureSecs: h(9, 20), arrivalSecs: h(9, 26) }],
+    }, 0, 0);
+    const walk = r.steps.find((s) => s.type === "walk")!;
+    expect([walk.departSecs, walk.arriveSecs]).toEqual([h(9, 20), h(9, 26)]);
   });
 
   it("60초 이하의 도보는 step 생략", () => {

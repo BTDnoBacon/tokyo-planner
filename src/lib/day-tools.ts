@@ -58,3 +58,16 @@ export function formatDuration(minutes: number): string {
   const m = minutes % 60;
   return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
 }
+
+/** 루트 날짜 표기 — "YYYY-MM-DD" → 2026.12.30 */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${y}.${m}.${d}`;
+}
+
+/** 일차 날짜 표기 — "YYYY-MM-DD" → 12/30(수) */
+export function formatShortDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const weekday = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${m}/${d}(${weekday})`;
+}

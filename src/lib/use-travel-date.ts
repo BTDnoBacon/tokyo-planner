@@ -11,10 +11,15 @@ export function addDaysIso(dateStr: string, days: number): string {
   return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
 }
 
-/** 활성 루트의 날짜 + 일차 → 이 일차의 실제 여행 날짜 (전철 캘린더용). 루트 미지정 시 undefined */
-export function useTravelDate(): string | undefined {
-  const { activeDayIndex } = usePlaces();
+/** 활성 루트의 날짜 + 일차 번호 → 그 일차의 실제 여행 날짜. 루트 미지정 시 undefined */
+export function useDayDate(): (dayIndex: number) => string | undefined {
   const { routes, activeRouteId } = useRoutes();
   const activeRoute = routes.find((r) => r.id === activeRouteId) ?? null;
-  return activeRoute ? addDaysIso(activeRoute.date, activeDayIndex) : undefined;
+  return (dayIndex) => (activeRoute ? addDaysIso(activeRoute.date, dayIndex) : undefined);
+}
+
+/** 활성 일차의 실제 여행 날짜 (전철 캘린더용). 루트 미지정 시 undefined */
+export function useTravelDate(): string | undefined {
+  const { activeDayIndex } = usePlaces();
+  return useDayDate()(activeDayIndex);
 }

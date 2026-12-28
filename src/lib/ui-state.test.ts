@@ -27,9 +27,22 @@ describe("uiReducer", () => {
   });
 
   it("reset은 선택·hover·펼침을 비우고 여행 중 모드는 유지한다", () => {
-    const busy: UiState = { selectedPlaceId: "a", selectSource: "map", hoveredPlaceId: "b", expandedKey: "a", travelMode: true };
+    const busy: UiState = { selectedPlaceId: "a", selectSource: "map", hoveredPlaceId: "b", expandedKey: "a", travelMode: true, overview: false };
     const s = uiReducer(busy, { type: "reset" });
     expect(s).toEqual({ ...s0, travelMode: true });
+  });
+
+  it("전체 보기를 켜고 끈다 — 일차 전환(reset)으로는 꺼지지 않는다", () => {
+    const on = uiReducer(s0, { type: "setOverview", on: true });
+    expect(on.overview).toBe(true);
+    expect(uiReducer(on, { type: "reset" }).overview).toBe(true);
+    expect(uiReducer(on, { type: "setOverview", on: false }).overview).toBe(false);
+  });
+
+  it("여행 중 모드를 켜면 전체 보기를 끈다", () => {
+    const s = uiReducer({ ...s0, overview: true }, { type: "setTravelMode", on: true, placeIds: [] });
+    expect(s.overview).toBe(false);
+    expect(uiReducer({ ...s0, overview: true, travelMode: true }, { type: "setTravelMode", on: false, placeIds: [] }).overview).toBe(true);
   });
 });
 

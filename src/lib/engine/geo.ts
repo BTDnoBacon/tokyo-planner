@@ -116,9 +116,16 @@ export function journeyToResult(
 ): TransitResult {
   const steps: TransitStep[] = [];
   const paths: TransitPath[] = [];
+  // Journey.arrivalSecs는 raptor가 target offset(이탈 도보)을 이미 더한 값 —
+  // 여기서 egressWalkSecs를 또 더하면 이중 계산이므로 표시(step)에만 사용한다.
+  const startSecs = journey.departureSecs - accessWalkSecs;
+  const endSecs = journey.arrivalSecs;
 
   if (accessWalkSecs > 60) {
-    steps.push({ type: "walk", lineName: "도보", minutes: Math.round(accessWalkSecs / 60) });
+    steps.push({
+      type: "walk", lineName: "도보", minutes: Math.round(accessWalkSecs / 60),
+      departSecs: startSecs, arriveSecs: startSecs + accessWalkSecs,
+    });
   }
   // 접근 도보 점선: 출발지 → 첫 승차 정류장
   if (endpoints && journey.legs.length > 0) {
@@ -135,6 +142,8 @@ export function journeyToResult(
         type: "walk",
         lineName: "도보",
         minutes: Math.max(1, Math.round((leg.arrivalSecs - leg.departureSecs) / 60)),
+        departSecs: leg.departureSecs,
+        arriveSecs: leg.arrivalSecs,
       });
       // 환승 도보 점선: 정류장 → 정류장
       const p = walkPath(
@@ -152,6 +161,8 @@ export function journeyToResult(
       toStation: tt.stopNamesKo[leg.toStop] || tt.stopNames[leg.toStop],
       minutes: Math.max(1, Math.round((leg.arrivalSecs - leg.departureSecs) / 60)),
       color: meta.color ? `#${meta.color}` : undefined,
+      departSecs: leg.departureSecs,
+      arriveSecs: leg.arrivalSecs,
     });
 
     // 승차~하차 구간 폴리라인 — 선형(shapes)이 있으면 실선형, 없으면 정차역 좌표 직선 폴백
@@ -185,7 +196,10 @@ export function journeyToResult(
   }
 
   if (egressWalkSecs > 60) {
-    steps.push({ type: "walk", lineName: "도보", minutes: Math.round(egressWalkSecs / 60) });
+    steps.push({
+      type: "walk", lineName: "도보", minutes: Math.round(egressWalkSecs / 60),
+      departSecs: endSecs - egressWalkSecs, arriveSecs: endSecs,
+    });
   }
   // 이탈 도보 점선: 마지막 하차 정류장 → 도착지
   if (endpoints && journey.legs.length > 0) {
@@ -196,11 +210,7 @@ export function journeyToResult(
     if (p) paths.push(p);
   }
 
-  // Journey.arrivalSecs는 raptor가 target offset(이탈 도보)을 이미 더한 값 —
-  // 여기서 egressWalkSecs를 또 더하면 이중 계산이므로 표시(step)에만 사용한다.
   // 이동 시간 = 접근 도보 + (첫 승차 → 이탈 도보 완료). 첫차 대기시간은 제외.
-  const startSecs = journey.departureSecs - accessWalkSecs;
-  const endSecs = journey.arrivalSecs;
   const durationMinutes = Math.max(
     1,
     Math.ceil((accessWalkSecs + (journey.arrivalSecs - journey.departureSecs)) / 60)

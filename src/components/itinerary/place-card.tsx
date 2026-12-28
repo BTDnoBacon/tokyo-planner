@@ -32,7 +32,7 @@ function NameField({ id, name }: { id: string; name: string }) {
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") setDraft(name);
         }}
-        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-red-400"
+        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-zinc-400"
       />
     </label>
   );
@@ -54,7 +54,7 @@ function MemoField({ id, memo }: { id: string; memo?: string }) {
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") setDraft(memo ?? "");
         }}
-        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700 outline-none focus:border-red-400"
+        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700 outline-none focus:border-zinc-400"
       />
     </label>
   );
@@ -77,8 +77,8 @@ function PlaceEditor({ place }: { place: Place }) {
               onClick={() => updateStayMinutes(place.id, min)}
               className={`shrink-0 rounded-full px-3 py-2 text-xs transition-colors ${
                 place.stayMinutes === min
-                  ? "bg-red-500 text-white"
-                  : "border border-zinc-200 bg-white text-zinc-500 hover:border-red-300 hover:text-red-500"
+                  ? "bg-zinc-900 text-white"
+                  : "border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700"
               }`}
             >
               {formatDuration(min)}
@@ -142,7 +142,7 @@ function PlaceEditor({ place }: { place: Place }) {
               if (!Number.isNaN(idx)) movePlaceToDay(place.id, idx);
             }}
             aria-label="다른 일차로 이동"
-            className="cursor-pointer rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-500 outline-none hover:border-red-300 hover:text-red-500"
+            className="cursor-pointer rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-500 outline-none hover:border-zinc-400 hover:text-zinc-700"
           >
             <option value="" disabled>Day 이동</option>
             {days.map((_, i) => (i === activeDayIndex ? null : <option key={i} value={i}>Day {i + 1}으로</option>))}
@@ -201,7 +201,7 @@ export default function PlaceCard({ place, block, isNext }: { place: Place; bloc
     >
       <span
         className={`absolute top-3.5 -left-1.25 h-2.5 w-2.5 rounded-full border-2 bg-white ${
-          done ? "border-zinc-300" : "border-red-400"
+          done ? "border-zinc-300" : "border-zinc-500"
         }`}
       />
       <div
@@ -223,7 +223,7 @@ export default function PlaceCard({ place, block, isNext }: { place: Place; bloc
             : fixed
               ? "border-blue-100 bg-blue-50"
               : highlighted
-                ? "border-red-200 bg-white"
+                ? "border-zinc-300 bg-white"
                 : "border-zinc-100 bg-zinc-50 hover:border-zinc-200"
         } ${done && !emphasized ? "opacity-50" : ""}`}
       >
@@ -254,7 +254,7 @@ export default function PlaceCard({ place, block, isNext }: { place: Place; bloc
           {fixed ? (
             <BedDouble className="h-4 w-4 shrink-0 text-blue-700" aria-hidden />
           ) : (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-700 text-[10px] font-bold text-white">
               {place.order}
             </span>
           )}

@@ -33,8 +33,9 @@ const SEED_DRAFT = {
         { id: "s3", name: "메이지 진구", lat: 35.6764, lng: 139.6993, order: 3, stayMinutes: 60 },
       ],
       transits: [{ fromId: "s1", toId: "s2", mode: "transit", minutes: 21 }],
+      name: "신주쿠·시부야",
     },
-    { places: [], transits: [] },
+    { places: [{ id: "t1", name: "도쿄 타워", lat: 35.6586, lng: 139.7454, order: 1, stayMinutes: 60 }], transits: [], name: "미나토" },
   ],
 };
 
@@ -97,6 +98,10 @@ async function main() {
     await page.getByRole("switch", { name: "여행 중" }).click();
     await page.waitForTimeout(500);
     await shot("06-travel-mode");
+    await page.getByRole("switch", { name: "여행 중" }).click();
+    await page.getByRole("button", { name: "전체" }).click();
+    await page.waitForTimeout(500);
+    await shot("07-overview");
 
     await context.close();
   }

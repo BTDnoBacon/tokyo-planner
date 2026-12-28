@@ -9,6 +9,7 @@ interface UiContextValue extends UiState {
   hover: (id: string | null) => void;
   expand: (key: string | null) => void;
   setTravelMode: (on: boolean) => void;
+  setOverview: (on: boolean) => void;
 }
 
 const UiContext = createContext<UiContextValue | null>(null);
@@ -31,8 +32,10 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
     [placeIds]
   );
 
+  const setOverview = useCallback((on: boolean) => dispatch({ type: "setOverview", on }), []);
+
   const visible = visibleSelection(state, placeIds);
-  const value: UiContextValue = { ...state, ...visible, select, hover, expand, setTravelMode };
+  const value: UiContextValue = { ...state, ...visible, select, hover, expand, setTravelMode, setOverview };
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSchedule, scheduledSegments, nextScheduledCalculation, failedSignature } from "./schedule";
+import { buildSchedule, scheduledSegments, nextScheduledCalculation, failedSignature, segmentSignature } from "./schedule";
 import type { Place, Transit } from "./types";
 
 const places: Place[] = [
@@ -7,9 +7,10 @@ const places: Place[] = [
   { id: "b", name: "식당", lat: 35.71, lng: 139.79, stayMinutes: 60, order: 2 },
   { id: "c", name: "전망대", lat: 35.72, lng: 139.81, stayMinutes: 30, order: 3 },
 ];
+const ride = [{ type: "train" as const, lineName: "R1선", minutes: 10 }];
 const transits: Transit[] = [
-  { fromId: "a", toId: "b", mode: "transit", minutes: 31 },
-  { fromId: "b", toId: "c", mode: "transit", minutes: 17 },
+  { fromId: "a", toId: "b", mode: "transit", minutes: 31, steps: ride },
+  { fromId: "b", toId: "c", mode: "transit", minutes: 17, steps: ride },
 ];
 const date = "2026-09-01";
 
@@ -120,5 +121,24 @@ describe("일정의 실제 출발 시각", () => {
     const first = nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!;
     previous.set(first.key, first.signature);
     expect(nextScheduledCalculation(scheduledSegments(places, [], 9, date), previous)!.key).toBe("a-b");
+  });
+
+  it("경로 단계가 없는 전철 구간(공유 링크·예전 데이터)은 복원 직후 다시 계산한다", () => {
+    const previous = new Map<string, string>();
+    const bare: Transit[] = [{ ...transits[0], steps: undefined }, transits[1]];
+    expect(nextScheduledCalculation(scheduledSegments(places, bare, 9, date), previous)!.key).toBe("a-b");
+  });
+
+  it("다시 계산하다 실패한 전철 구간은 같은 조건에서 다시 고르지 않는다", () => {
+    const previous = new Map<string, string>();
+    const bare: Transit[] = [{ ...transits[0], steps: undefined }, { ...transits[1], steps: undefined }];
+    const first = nextScheduledCalculation(scheduledSegments(places, bare, 9, date), previous)!;
+    previous.set(first.key, failedSignature(first.signature));
+    expect(nextScheduledCalculation(scheduledSegments(places, bare, 9, date), previous)!.key).toBe("b-c");
+  });
+
+  it("구간 서명은 scheduledSegments와 segmentSignature가 같은 값을 낸다", () => {
+    const [first] = scheduledSegments(places, transits, 9, date);
+    expect(segmentSignature(630, date, places[0], places[1])).toBe(first.signature);
   });
 });
