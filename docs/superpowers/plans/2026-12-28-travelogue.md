@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** 둘러보기(`/`) → 읽기 전용 여행기(`/trips/[slug]`) → 내 일정으로 가져오기(`/plan`).
+**Goal:** 둘러보기(`/trips`) → 읽기 전용 여행기(`/trips/[slug]`) → 내 일정으로 가져오기(편집기 `/`).
 
 **Architecture:** 여행기는 타입 있는 정적 데이터, 여행기 페이지는 SSG. 이동 구간은 빌드 때 서버 엔진으로
 편집기 자동 계산과 같은 연쇄 규칙(`scheduledSegments`+`nextScheduledCalculation`)으로 계산한다. 가져오기는 공유 링크 인코딩 재사용.
@@ -20,7 +20,7 @@
 
 ## Review Focus
 
-- 옛 공유 링크 `/#plan=…` → `/plan#plan=…`로 이어져 불러와져야 한다.
+- 공유 링크 `/#plan=…`는 그대로 동작해야 한다.
 - 한 구간 계산이 실패해도 뒤 구간은 계속 계산되고(실패 구간은 임시), 빌드가 깨지지 않아야 한다.
 - 가져오기 후 편집기에서 이동 구간이 여행 날짜로 다시 계산되어야 한다(경로 단계 없음).
 - 시간표 바이너리가 없는 환경에서 빌드 — 모든 구간 임시로 떨어지고 페이지는 만들어진다.
@@ -48,18 +48,19 @@
 - 서버 어댑터 `computeTripSegment`: walk → `walkEstimate`, transit → `computeTransitRoute(..., departureMinutes/60, date)`. `referenceWeekday(now): "YYYY-MM-DD"` (JST 다음 수요일, 오늘이 수요일이면 오늘).
 - [ ] 테스트: 둘째 구간 출발이 첫 구간 결과를 반영한다; 지정 모드가 쓰인다; 실패 구간은 transit 없음이고 다음 구간은 계산된다; `referenceWeekday`.
 
-### Task 3: 경로 재배치
+### Task 3: 둘러보기 화면
 
-**Files:** Move `src/app/page.tsx` → `src/app/plan/page.tsx`; Create `src/app/page.tsx`(둘러보기), `src/components/legacy-hash-redirect.tsx`; Modify `public/manifest.webmanifest`, `public/sw.js`, `src/components/sidebar.tsx`.
-- [ ] `/`: 여행기 카드 목록 + "내 일정 짜기" → `/plan`. `/#plan=` → `location.replace("/plan"+hash)`.
-- [ ] SW 셸 캐시 경로별, 폴백 `/plan`. manifest `start_url: "/plan"`. 사이드바 헤더에 "둘러보기" 링크.
+**Files:** Create `src/app/trips/page.tsx`, `src/components/trip/trip-card.tsx`; Modify `public/sw.js`, `src/components/sidebar.tsx`, `src/components/itinerary/itinerary.tsx`.
+- [ ] `/trips`: 여행기 카드 목록 + "내 일정 열기" → `/`.
+- [ ] SW 셸 캐시 경로별(`/`, `/trips*`), 폴백 `/`. 편집기 헤더 나침반 링크, 빈 일정 안내에 "추천 여행기에서 시작하기".
+- Ruling: 편집기를 `/plan`으로 옮기는 원안은 지도 API 키 허용 주소 때문에 되돌림 (스펙 참고).
 
 ### Task 4: 여행기 페이지 + 가져오기
 
 **Files:** Create `src/app/trips/[slug]/page.tsx`, `src/components/trip/import-button.tsx`.
 - [ ] 일차별 타임라인(시각·장소·체류·메모·지도 링크) 사이에 `TransitGuide`(`transitGuide(transit, start, signature)`).
-- [ ] 가져오기: `encodePlanToHash({days(steps 제거), startHour, name:title})` → `/plan`+hash.
+- [ ] 가져오기: `encodePlanToHash({days(steps 제거), startHour, name:title})` → `/`+hash.
 
 ### Task 5: 문서·스크린샷·검증
 
-- [ ] README·CLAUDE.md 경로 설명, `scripts/screenshot.ts`를 `/plan`으로 + 둘러보기·여행기 샷. lint/typecheck/test/build, 헤드리스 확인.
+- [ ] README·CLAUDE.md 경로 설명, `scripts/screenshot.ts`에 둘러보기·여행기 샷. lint/typecheck/test/build, 헤드리스 확인.

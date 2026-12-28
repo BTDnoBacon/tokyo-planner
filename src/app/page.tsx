@@ -1,43 +1,52 @@
-import Link from "next/link";
-import { TRIPS } from "@/lib/trips";
-import TripCard from "@/components/trip/trip-card";
-import LegacyHashRedirect from "@/components/legacy-hash-redirect";
+import { Suspense } from "react";
+import { PlacesProvider } from "@/lib/places-context";
+import { RoutesProvider } from "@/lib/routes-context";
+import { UiProvider } from "@/lib/ui-context";
+import WeatherWidget from "@/components/weather-widget";
+import CurrencyWidget from "@/components/currency-widget";
+import WidgetSummary from "@/components/widget-summary";
+import MapWidgets from "@/components/map-widgets";
+import MapViewDynamic from "@/components/map-view-dynamic";
+import Sidebar from "@/components/sidebar";
+import AutoTransit from "@/components/auto-transit";
+import SharedPlanLoader from "@/components/shared-plan-loader";
 
-export default function Browse() {
+function WidgetSkeleton() {
+  return <div className="rounded-xl bg-white/80 border border-zinc-100 px-4 py-3 text-xs text-zinc-400 w-full">불러오는 중...</div>;
+}
+
+export default function Home() {
   return (
-    <div className="min-h-dvh overflow-y-auto">
-      <LegacyHashRedirect />
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 pt-8 md:pt-12">
-        <span className="text-sm font-semibold tracking-tight">Tokyo Planner</span>
-        <Link
-          href="/plan"
-          className="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900"
-        >
-          내 일정 열기
-        </Link>
-      </header>
-      <main className="mx-auto max-w-5xl px-5 pb-16">
-        <section className="pt-10 pb-8 md:pt-16 md:pb-12">
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
-            이런 도쿄 여행은 어때요?
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 md:text-base">
-            동선과 전철 환승까지 짜 둔 여행기를 읽어 보고, 마음에 들면 내 일정으로 가져와 고쳐 쓰세요.
-          </p>
-        </section>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {TRIPS.map((trip) => (
-            <TripCard key={trip.slug} trip={trip} />
-          ))}
-        </div>
-        <p className="mt-10 text-sm text-zinc-500">
-          처음부터 짜고 싶다면{" "}
-          <Link href="/plan" className="font-medium text-zinc-900 underline underline-offset-4">
-            빈 일정으로 시작
-          </Link>
-          하세요.
-        </p>
-      </main>
-    </div>
+    <RoutesProvider>
+      <PlacesProvider>
+        <UiProvider>
+          <AutoTransit />
+          <SharedPlanLoader />
+          {/* 모바일: 지도 전체 화면 + 플래너 바텀시트 / 데스크톱: 좌측 사이드바 */}
+          <div className="relative h-dvh overflow-hidden md:flex">
+            {/* 모바일: 접힌 시트(PEEK_HEIGHT=88px) 위까지만 지도 — 구글 로고·컨트롤이 가려지지 않게 */}
+            <main className="absolute inset-x-0 top-0 bottom-22 md:relative md:inset-auto md:flex-1">
+              <MapViewDynamic />
+              {/* 지도 우측 상단 위젯 — 모바일에서는 요약 pill로 접힌다 */}
+              <MapWidgets
+                summary={
+                  <Suspense fallback={<span className="text-zinc-400">불러오는 중</span>}>
+                    <WidgetSummary />
+                  </Suspense>
+                }
+              >
+                <Suspense fallback={<WidgetSkeleton />}>
+                  <WeatherWidget />
+                </Suspense>
+                <Suspense fallback={<WidgetSkeleton />}>
+                  <CurrencyWidget />
+                </Suspense>
+              </MapWidgets>
+            </main>
+            <Sidebar />
+          </div>
+        </UiProvider>
+      </PlacesProvider>
+    </RoutesProvider>
   );
 }

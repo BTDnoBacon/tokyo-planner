@@ -40,7 +40,7 @@ describe("buildTripTimeline", () => {
     const { calls, compute } = recorder();
     await buildTripTimeline(TRIP, compute);
     expect(calls.map((c) => c.mode)).toEqual(["transit", "transit"]);
-    const near: CuratedTrip = { ...TRIP, days: [{ ...TRIP.days[0], places: TRIP.days[0].places.map(({ mode: _m, ...p }) => p) }] };
+    const near: CuratedTrip = { ...TRIP, days: [{ ...TRIP.days[0], places: TRIP.days[0].places.map((p) => ({ ...p, mode: undefined })) }] };
     const second = recorder();
     await buildTripTimeline(near, second.compute);
     expect(second.calls.map((c) => c.mode)).toEqual(["transit", "walk"]);
