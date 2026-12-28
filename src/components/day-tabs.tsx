@@ -5,7 +5,7 @@ import { useUi } from "@/lib/ui-context";
 import DayMenu from "@/components/itinerary/day-menu";
 
 /** 일차 줄 — Day 칩, 일차 추가, 여행 중 모드 토글, 일차 설정 메뉴 */
-export default function DayTabs() {
+export default function DayTabs({ onMenuOpen }: { onMenuOpen?: () => void }) {
   const { days, activeDayIndex, addDay, setActiveDay } = usePlaces();
   const { travelMode, setTravelMode } = useUi();
 
@@ -20,20 +20,20 @@ export default function DayTabs() {
               onClick={() => setActiveDay(i)}
               className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs transition-colors ${
                 isActive
-                  ? "bg-red-500 text-white"
-                  : "border border-zinc-200 bg-white text-zinc-500 hover:border-red-300 hover:text-red-500"
+                  ? "bg-zinc-900 text-white"
+                  : "border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700"
               }`}
             >
               <span className="font-medium whitespace-nowrap">Day {i + 1}</span>
               {day.places.length > 0 && (
-                <span className={`text-[10px] ${isActive ? "text-red-100" : "text-zinc-400"}`}>{day.places.length}</span>
+                <span className={`text-[10px] ${isActive ? "text-zinc-400" : "text-zinc-400"}`}>{day.places.length}</span>
               )}
             </button>
           );
         })}
         <button
           onClick={addDay}
-          className="flex min-h-9 shrink-0 items-center rounded-full border border-zinc-200 px-3.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+          className="flex min-h-9 shrink-0 items-center rounded-full border border-zinc-200 px-3.5 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
           aria-label="일차 추가"
         >
           +
@@ -50,7 +50,7 @@ export default function DayTabs() {
         <span className={`h-2 w-2 rounded-full ${travelMode ? "bg-emerald-400" : "bg-zinc-300"}`} />
         여행 중
       </button>
-      <DayMenu />
+      <DayMenu onOpen={onMenuOpen} />
     </div>
   );
 }

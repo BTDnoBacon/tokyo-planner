@@ -88,7 +88,7 @@ function PlaceSearch() {
         type="text"
         placeholder="🔍 장소 검색 (예: 시부야 스카이)"
         onInput={() => setNotFound(false)}
-        className="w-full rounded-full border border-zinc-200 bg-white/95 px-4 py-2 text-sm shadow-md outline-none focus:border-red-400 transition-colors"
+        className="w-full rounded-full border border-zinc-200 bg-white/95 px-4 py-2 text-sm shadow-md outline-none focus:border-zinc-400 transition-colors"
       />
       {notFound && (
         <p className="mt-1 rounded-full bg-white/95 px-3 py-1 text-center text-xs text-red-400 shadow">
@@ -217,6 +217,25 @@ function MapClickHandler() {
   return null;
 }
 
+// 일차를 바꾸거나 일정을 새로 불러오면 그 날 장소들에 지도를 맞춘다 (장소 추가로는 움직이지 않음)
+function FitToDay() {
+  const map = useMap();
+  const { places, activeDayIndex, planGeneration } = usePlaces();
+  useEffect(() => {
+    if (!map || places.length === 0) return;
+    if (places.length === 1) {
+      map.panTo({ lat: places[0].lat, lng: places[0].lng });
+      return;
+    }
+    const bounds = new google.maps.LatLngBounds();
+    places.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
+    map.fitBounds(bounds, 64);
+    // 장소 목록 변경(추가·이름 수정)마다 시점을 바꾸지 않게 일차·플랜 교체 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, activeDayIndex, planGeneration]);
+  return null;
+}
+
 function PlaceMarkers() {
   const { places } = usePlaces();
   const { selectedPlaceId, selectSource, hoveredPlaceId, select, expand, hover } = useUi();
@@ -258,14 +277,14 @@ function PlaceMarkers() {
               )}
               {/* 커스텀 핀 — Pin 컴포넌트 대신 div로 구현해 mouse 이벤트 정상 작동 */}
               <div
-                className={`flex items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow-md transition-all ${
-                  active ? "h-10 w-10 border-[3px] border-zinc-900" : "h-8 w-8 border-2 border-red-700"
+                className={`flex items-center justify-center rounded-full bg-zinc-800 text-xs font-bold text-white shadow-md transition-all ${
+                  active ? "h-10 w-10 border-[3px] border-white ring-2 ring-zinc-900" : "h-8 w-8 border-2 border-white"
                 }`}
               >
                 {place.order}
               </div>
-              <div className="w-0.5 h-2 bg-red-700" />
-              <div className="w-1.5 h-1.5 rounded-full bg-red-700" />
+              <div className="w-0.5 h-2 bg-zinc-800" />
+              <div className="w-1.5 h-1.5 rounded-full bg-zinc-800" />
             </div>
           </AdvancedMarker>
         );
@@ -389,6 +408,7 @@ export default function MapView() {
         <PlaceSearch />
         <MapControls />
         <MapClickHandler />
+        <FitToDay />
         <PlaceMarkers />
         <RouteRenderers />
         <TransitPathRenderers />

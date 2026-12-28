@@ -68,7 +68,7 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
             <button
               onClick={handleOverwrite}
               disabled={totalPlaceCount === 0}
-              className="text-xs px-3 py-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-xs px-3 py-1.5 rounded-full bg-zinc-900 text-white hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {overwriteSaved ? "저장됨 ✓" : "저장"}
             </button>
@@ -78,8 +78,8 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
             disabled={totalPlaceCount === 0}
             className={`text-xs px-3 py-1.5 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               activeRouteId
-                ? "border border-zinc-200 text-zinc-500 hover:border-red-300 hover:text-red-500"
-                : "bg-red-500 text-white hover:bg-red-600"
+                ? "border border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700"
+                : "bg-zinc-900 text-white hover:bg-zinc-700"
             }`}
           >
             {saving ? "취소" : activeRouteId ? "+ 새 루트" : "+ 저장"}
@@ -95,7 +95,7 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
             value={routeName}
             onChange={(e) => setRouteName(e.target.value)}
             placeholder="루트 이름 (예: 신주쿠 → 시부야)"
-            className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-sm outline-none focus:border-red-400 transition-colors"
+            className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-sm outline-none focus:border-zinc-400 transition-colors"
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             autoFocus
           />
@@ -103,12 +103,12 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
             type="date"
             value={routeDate}
             onChange={(e) => setRouteDate(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-sm outline-none focus:border-red-400 transition-colors"
+            className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-sm outline-none focus:border-zinc-400 transition-colors"
           />
           <button
             onClick={handleSave}
             disabled={!routeName.trim()}
-            className="w-full rounded-lg bg-red-500 text-white text-sm py-1.5 hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full rounded-lg bg-zinc-900 text-white text-sm py-1.5 hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             루트 저장
           </button>
@@ -128,7 +128,7 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
                 key={route.id}
                 className={`rounded-xl border px-3 py-2 transition-colors ${
                   activeRouteId === route.id
-                    ? "border-red-300 bg-red-50"
+                    ? "border-zinc-400 bg-white"
                     : "border-zinc-100 bg-zinc-50"
                 }`}
               >
@@ -146,7 +146,7 @@ export default function RoutePanel({ onLoad }: { onLoad?: () => void }) {
                             if (e.target.value) updateRoute(route.id, { date: e.target.value });
                           }}
                           onBlur={() => setEditingDateId(null)}
-                          className="text-xs border border-zinc-300 rounded px-1 py-0.5 outline-none focus:border-red-400 bg-white"
+                          className="text-xs border border-zinc-300 rounded px-1 py-0.5 outline-none focus:border-zinc-400 bg-white"
                         />
                       ) : (
                         <button

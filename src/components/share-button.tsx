@@ -43,7 +43,7 @@ export default function ShareButton() {
   return (
     <button
       onClick={handleShare}
-      className="text-xs px-2.5 py-1 rounded-full border border-zinc-200 text-zinc-500 hover:border-red-300 hover:text-red-500 transition-colors"
+      className="text-xs px-2.5 py-1 rounded-full border border-zinc-200 text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors"
       title="일정을 링크로 공유"
     >
       {copied ? "복사됨 ✓" : "공유"}

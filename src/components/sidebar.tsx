@@ -48,7 +48,7 @@ export default function Sidebar() {
           </h1>
           {activeRoute ? (
             <div className="flex items-center gap-1.5 md:mt-1.5">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
               <p className="truncate text-xs text-zinc-500">
                 <span className="font-medium text-zinc-700">{activeRoute.name}</span>
                 <span className="mx-1 text-zinc-300">·</span>
@@ -63,13 +63,13 @@ export default function Sidebar() {
           <ShareButton />
           <button
             onClick={() => setRoutesOpen(true)}
-            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
           >
             루트
           </button>
           <button
             onClick={handleNewRoute}
-            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+            className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
           >
             + 새 루트
           </button>
@@ -77,7 +77,7 @@ export default function Sidebar() {
       </div>
 
       {/* 일차 탭 */}
-      <DayTabs />
+      <DayTabs onMenuOpen={() => setSnap("full")} />
     </>
   );
 

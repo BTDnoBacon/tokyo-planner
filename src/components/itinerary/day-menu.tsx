@@ -8,7 +8,8 @@ import { suggestOrder } from "@/lib/day-tools";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /** 일차 설정 — 출발 시각, 숙소 왕복, 방문 순서 제안, 일차 삭제 */
-export default function DayMenu() {
+/** onOpen: 메뉴를 열 때 — 모바일 시트를 끝까지 올려 메뉴가 잘리지 않게 한다 */
+export default function DayMenu({ onOpen }: { onOpen?: () => void }) {
   const { places, days, activeDayIndex, startHour, setStartHour, setLodging, clearLodging, applyOrder, removeDay } = usePlaces();
   const [open, setOpen] = useState(false);
   const [lodgingId, setLodgingId] = useState("");
@@ -46,10 +47,13 @@ export default function DayMenu() {
   return (
     <div ref={rootRef} className="relative shrink-0">
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen(!open);
+        }}
         aria-label="일차 설정"
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition-colors hover:border-red-300 hover:text-red-500"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
       >
         <Ellipsis className="h-4 w-4" aria-hidden />
       </button>
