@@ -33,12 +33,15 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
   처리하고, 심야 시각(24시+)·평일/주말 시각표(여행 날짜 연동)를 반영합니다.
 - **오프라인 PWA** — 시간표(gzip 2.4MB)를 최초 1회 받아 Cache Storage에 저장. 이후 경로
   계산은 Web Worker에서 로컬로 실행되어 지하철 안에서도 동작합니다. 홈 화면 설치 지원.
-- **일정 화면 하나** — 장소와 이동을 시간순 한 목록으로 보여줍니다. 이동은 수단 아이콘과 `21분 · JR 야마노테선`처럼
-  한 줄로 접혀 있고, 장소·이동을 누르면 그 자리에서 펼쳐 편집합니다. 노선명은 한국어 우선으로 표시합니다.
+- **일정 화면 하나** — 장소와 이동을 시간순 한 목록으로 보여줍니다. 이동은 환승 안내처럼
+  승차마다 `10:36 ┃ JR 야마노테선 신주쿠 → 시부야 7분`(노선 색 막대)으로 보이고, 도보는 작게 붙습니다.
+  이동을 누르면 수단·시간·다른 경로를 편집합니다. 노선명은 한국어 우선으로 표시합니다.
 - **일차별 플랜** — Day 탭, 드래그 정렬, 장소 메모, 체류 시간, 저장/불러오기,
-  새로고침에도 유지되는 자동 draft 저장.
+  새로고침에도 유지되는 자동 draft 저장(계산된 경로 단계 포함).
+- **일차 전체 보기** — `전체`를 누르면 모든 일차가 한 화면에 나옵니다. 장소를 끌어 다른 일차로 옮기고,
+  일차 순서를 바꾸고, 일차에 이름을 붙입니다. 저장한 루트면 일차마다 날짜가 보입니다.
 - **목록 ↔ 지도 연동** — 목록에서 장소를 고르면 지도가 그곳으로 이동하고 핀이 강조되며,
-  핀을 누르면 해당 카드가 펼쳐집니다.
+  핀을 누르면 해당 카드가 펼쳐집니다. 일차를 바꾸면 지도가 그 날 장소에 맞춰집니다.
 - **예약·여유 시간** — 장소별 예약 시각(다음 날 포함)과 방문 후 준비·휴식 시간을 설정.
   일찍 도착하면 예약까지 대기하고, 지각 예상·10시간 초과 일정을 안내합니다.
 - **숙소 왕복** — 일차 `⋯` 메뉴에서 지도에 추가한 장소를 숙소로 선택해 한 일차 또는 전체 일차의 출발·복귀에 적용.
@@ -59,7 +62,7 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 | 직통운전 매핑 | 27,024쌍 (transfer_type 4) 100% |
 | 쿼리 속도 | 5~20ms (도쿄권, 멀티 소스/타겟 Pareto) |
 | 정확도 검증 | 대표 40개 구간을 [Transitous](https://transitous.org)(MOTIS)와 대조 — 34개 ±5분 이내, 13개 ±0분, 자체 결함 0건 |
-| 테스트 | vitest 138개 (TDD — RAPTOR 코어는 테스트 선작성) |
+| 테스트 | vitest 160개 (TDD — RAPTOR 코어는 테스트 선작성) |
 
 ## 아키텍처
 
@@ -126,4 +129,4 @@ router over it — on the server *and* in a Web Worker, so routing works **fully
 (PWA). Handles Japan-specific quirks: through-service (in-seat transfers across operators,
 zero-transfer), 24h+ overnight times, weekday/holiday calendars. Validated against
 Transitous (MOTIS): 34/40 benchmark queries within ±5 min, 13 exact. Queries run in
-5–20ms; 138 tests (RAPTOR core developed with TDD).
+5–20ms; 160 tests (RAPTOR core developed with TDD).
