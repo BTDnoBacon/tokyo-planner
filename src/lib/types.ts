@@ -29,6 +29,9 @@ export interface TransitStep {
   toStation?: string;
   minutes: number;
   color?: string;
+  /** 엔진 서비스일 기준 초 (심야는 24시 이상). 화면은 engineSecsToMinutes로만 표기한다 */
+  departSecs?: number;
+  arriveSecs?: number;
 }
 
 export interface DayPlan {
