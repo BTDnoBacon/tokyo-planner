@@ -2,6 +2,8 @@
 
 import { formatDate } from "@/lib/day-tools";
 import { useState } from "react";
+import Link from "next/link";
+import { Compass } from "lucide-react";
 import { useRoutes } from "@/lib/routes-context";
 import { usePlaces } from "@/lib/places-context";
 import { useUi } from "@/lib/ui-context";
@@ -58,6 +60,14 @@ export default function Sidebar() {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 md:justify-start">
+          <Link
+            href="/"
+            aria-label="여행기 둘러보기"
+            title="여행기 둘러보기"
+            className="rounded-full border border-zinc-200 p-1.5 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-700"
+          >
+            <Compass className="h-3.5 w-3.5" />
+          </Link>
           <ShareButton />
           <button
             onClick={() => setRoutesOpen(true)}

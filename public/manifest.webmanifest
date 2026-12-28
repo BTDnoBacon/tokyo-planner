@@ -2,7 +2,7 @@
   "name": "Tokyo Planner",
   "short_name": "Tokyo Planner",
   "description": "도쿄 여행 동선 플래너 — 오프라인에서도 전철 경로 계산",
-  "start_url": "/",
+  "start_url": "/plan",
   "display": "standalone",
   "background_color": "#fafafa",
   "theme_color": "#ef4444",
