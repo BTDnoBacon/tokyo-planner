@@ -25,6 +25,9 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 
 ## 특징
 
+- **추천 여행기** — `/trips`에서 동선과 전철 환승까지 짜 둔 여행기를 읽고, `내 일정으로 가져오기`로
+  편집기에 불러와 고칩니다. 여행기의 이동 시각은 빌드 때 같은 엔진으로 계산합니다(새 여행기 쓰는 법:
+  `src/content/trips/README.md`).
 - **장소만 찍으면 끝** — 인접 구간의 이동수단·소요시간이 자동 계산됩니다
   (거리 기반: 근거리 도보, 이상 전철). 이동 행을 펼쳐 수단을 바꾸면 즉시 재계산.
 - **일정에 맞춘 출발 시각** — 체류 시간과 앞 구간의 이동 시간을 반영해 뒤 전철 구간을
@@ -62,7 +65,7 @@ RAPTOR 알고리즘([Delling et al., 2012](https://www.microsoft.com/en-us/resea
 | 직통운전 매핑 | 27,024쌍 (transfer_type 4) 100% |
 | 쿼리 속도 | 5~20ms (도쿄권, 멀티 소스/타겟 Pareto) |
 | 정확도 검증 | 대표 40개 구간을 [Transitous](https://transitous.org)(MOTIS)와 대조 — 34개 ±5분 이내, 13개 ±0분, 자체 결함 0건 |
-| 테스트 | vitest 164개 (TDD — RAPTOR 코어는 테스트 선작성) |
+| 테스트 | vitest 175개 (TDD — RAPTOR 코어는 테스트 선작성) |
 
 ## 아키텍처
 
@@ -86,6 +89,8 @@ flowchart LR
   직통운전 매핑, 바이너리 직렬화). 배포 빌드에서 데이터가 없으면 자동 다운로드·생성.
 - `src/lib/engine/` — 브라우저 안전 엔진 코어 (RAPTOR, 서비스 캘린더, zero-copy 포맷,
   좌표→역 매핑). 서버와 Web Worker가 동일 코드 사용.
+- `src/content/trips/` — 여행기 콘텐츠(정적). `/trips/[slug]`는 빌드 때 서버 엔진으로 이동 구간을
+  계산해 정적 페이지로 만든다(편집기 자동 계산과 같은 규칙, `src/lib/trip-timeline.ts`).
 - 전철 계산은 **브라우저 우선, 서버 폴백**. 도보는 거리 근사(무료·오프라인), 택시만 Google.
 
 ## 로컬 실행
@@ -129,4 +134,4 @@ router over it — on the server *and* in a Web Worker, so routing works **fully
 (PWA). Handles Japan-specific quirks: through-service (in-seat transfers across operators,
 zero-transfer), 24h+ overnight times, weekday/holiday calendars. Validated against
 Transitous (MOTIS): 34/40 benchmark queries within ±5 min, 13 exact. Queries run in
-5–20ms; 164 tests (RAPTOR core developed with TDD).
+5–20ms; 175 tests (RAPTOR core developed with TDD).
